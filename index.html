@@ -1259,7 +1259,7 @@
         if (pool.length === 0) {
           notice.classList.remove('hidden');
           notice.textContent = state.activeTab === 'wrong'
-            ? '目前錯題本是空的，太強了！'
+            ? '目前錯題本是空的'
             : state.activeTab === 'starred'
               ? '目前還沒有收藏任何星號題目。'
               : '請至少選擇一個章節。';
@@ -1581,7 +1581,7 @@
         const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
 
         $('summaryPercent').textContent = `${pct}%`;
-        $('summaryHeadline').textContent = pct === 100 ? '🎉 完美全對！太強了！' : pct >= 80 ? '👏 表現很棒！繼續保持！' : '💪 穩紮穩打，錯題就是進步的關鍵！';
+        $('summaryHeadline').textContent = pct === 100 ? '🎉 完美全對' : pct >= 80 ? '👏 表現很棒，繼續保持' : '💪 穩紮穩打，錯題就是進步的關鍵';
         $('summaryStatsLine').textContent = `本輪共 ${total} 題 · 答對 ${correct} 題 · 答錯 ${wrongRecords.length} 題`;
 
         // Instant mistake re-drill button
