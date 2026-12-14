@@ -1,0 +1,2260 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>統計學是非題刷題神器 v5</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', '-apple-system', 'BlinkMacSystemFont', '"PingFang TC"', '"Microsoft JhengHei"', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    html, body {
+      overflow-x: hidden;
+      width: 100%;
+      min-height: 100dvh;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .pdf-paper-img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 0.5rem;
+      background: #ffffff;
+    }
+    /* Dark mode eye-care paper inversion */
+    .dark .pdf-paper-img {
+      filter: invert(0.92) hue-rotate(180deg) contrast(1.03);
+    }
+    .sticky-thumb-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      padding-top: 10px;
+      padding-bottom: calc(12px + env(safe-area-inset-bottom));
+    }
+    @keyframes starPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.38) rotate(12deg); }
+      100% { transform: scale(1); }
+    }
+    .animate-star-pop {
+      animation: starPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.22s ease-out forwards;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .animate-pop-in {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-[#F4F6FA] dark:bg-[#0F172A] text-slate-800 dark:text-slate-100 font-sans min-h-[100dvh] flex flex-col transition-colors duration-200">
+
+  <!-- Optional Embedded Base64 PDF Payload (Auto-populated when exporting standalone HTML) -->
+  <script id="embedded-pdf-script">window.__EMBEDDED_PDF_BASE64__ = null;</script>
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-[#1E293B]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-700/80 shadow-xs">
+    <div class="max-w-3xl mx-auto px-2.5 sm:px-5 py-2 flex items-center justify-between gap-2">
+      <button id="btnLogoHome" class="flex items-center gap-2 text-left focus:outline-none group min-w-0">
+        <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-sm shrink-0 group-hover:bg-indigo-700 transition">統</span>
+        <div class="leading-tight truncate">
+          <h1 class="font-bold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white truncate">
+            統計學是非題刷題神器 <span class="text-indigo-600 dark:text-indigo-400 text-xs font-bold">v5</span>
+          </h1>
+          <p class="text-[10px] text-slate-500 dark:text-slate-400 hidden sm:block">純淨無亂碼 · 未刷優先 · 手機單手刷題</p>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div id="headerStatsPills" class="hidden items-center gap-1 text-[11px] sm:text-xs font-medium">
+          <span class="px-2 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">共<b id="statTotalCount" class="ml-0.5">0</b></span>
+          <span class="px-2 py-1 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400">錯<b id="statWrongCount" class="ml-0.5">0</b></span>
+          <span class="px-2 py-1 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400">⭐<b id="statStarCount" class="ml-0.5">0</b></span>
+        </div>
+
+        <button id="btnDarkMode" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-sm transition" title="切換深色/淺色模式">
+          <span id="iconDarkMode">🌙</span>
+        </button>
+        <button id="btnOpenSettings" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-sm transition" title="設定、進度重置與匯出">
+          ⚙️
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN ==================== -->
+  <main class="flex-1 w-full max-w-3xl mx-auto px-2 sm:px-5 py-3 sm:py-6">
+
+    <!-- 1. UPLOAD / LANDING VIEW -->
+    <section id="viewUpload" class="hidden animate-fade-up">
+      <div class="bg-white dark:bg-[#1E293B] rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-700/80 p-5 sm:p-10 text-center">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-3xl shadow-inner">
+          📘
+        </div>
+        <h2 class="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white mb-2">
+          匯入《是非題精選(手機好讀版).pdf》
+        </h2>
+
+        <label id="dropZone" for="pdfFileInput" class="block border-2 border-dashed border-indigo-300 dark:border-indigo-700 hover:border-indigo-500 dark:hover:border-indigo-400 bg-indigo-50/40 dark:bg-indigo-950/20 rounded-2xl p-7 sm:p-9 cursor-pointer transition">
+          <div class="text-indigo-600 dark:text-indigo-400 font-bold text-base sm:text-lg mb-1">
+            點擊選擇 PDF 檔案（或拖曳至此）
+          </div>
+          <input id="pdfFileInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+        </label>
+
+        <!-- Parsing Progress -->
+        <div id="parseProgressWrap" class="hidden mt-5 text-left bg-slate-50 dark:bg-slate-800/70 rounded-xl p-4 border border-slate-200 dark:border-slate-700">
+          <div class="flex items-center justify-between text-xs sm:text-sm font-medium mb-2">
+            <span id="parseStatusText" class="text-indigo-700 dark:text-indigo-300">準備讀取 PDF...</span>
+            <span id="parsePercentText" class="text-slate-600 dark:text-slate-400 font-mono">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+            <div id="parseProgressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-150" style="width: 0%"></div>
+          </div>
+          <p id="parseSubHint" class="text-[11px] text-slate-500 dark:text-slate-400 mt-2">正在掃描章節、題組與參考解答...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. HOME / DASHBOARD VIEW -->
+    <section id="viewHome" class="hidden animate-fade-up space-y-3 sm:space-y-4">
+
+      <!-- Full-Book Progress Card -->
+      <div class="bg-white dark:bg-[#1E293B] rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-700/80 p-3.5 sm:p-4 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-base sm:text-lg">📊</span>
+            <span id="bookProgressHeadline" class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">本輪刷題進度：已刷 0 / 總共 0 題（剩 0 題未刷）</span>
+          </div>
+          <span id="cycleBadge" class="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 text-[11px] font-bold shrink-0">🏆 已完成 0 輪</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="bookProgressBar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="grid grid-cols-5 gap-1 bg-white dark:bg-[#1E293B] p-1 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-700/80">
+        <button data-tab="random" class="tab-btn min-h-[46px] py-1.5 px-0.5 rounded-xl text-[11px] sm:text-xs font-semibold transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1">
+          <span>🎲</span><span>隨機綜合</span>
+        </button>
+        <button data-tab="chapter" class="tab-btn min-h-[46px] py-1.5 px-0.5 rounded-xl text-[11px] sm:text-xs font-semibold transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1">
+          <span>📂</span><span>依章節</span>
+        </button>
+        <button data-tab="wrong" class="tab-btn min-h-[46px] py-1.5 px-0.5 rounded-xl text-[11px] sm:text-xs font-semibold transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1">
+          <span>❌</span><span>錯題<span id="tabWrongBadge" class="opacity-85">(0)</span></span>
+        </button>
+        <button data-tab="starred" class="tab-btn min-h-[46px] py-1.5 px-0.5 rounded-xl text-[11px] sm:text-xs font-semibold transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1">
+          <span>⭐</span><span>星號<span id="tabStarBadge" class="opacity-85">(0)</span></span>
+        </button>
+        <button data-tab="browse" class="tab-btn min-h-[46px] py-1.5 px-0.5 rounded-xl text-[11px] sm:text-xs font-semibold transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1">
+          <span>📚</span><span>題庫瀏覽</span>
+        </button>
+      </div>
+
+      <!-- QUIZ SETUP PANEL -->
+      <div id="panelQuizSetup" class="bg-white dark:bg-[#1E293B] rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-700/80 p-3.5 sm:p-6 space-y-4 sm:space-y-5">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 id="setupTitle" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">隨機綜合刷題</h2>
+            <p id="setupDesc" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">從全部 16 個章節中隨機出題，未刷優先。</p>
+          </div>
+          <div class="text-right shrink-0 bg-indigo-50/70 dark:bg-indigo-950/50 px-3 py-1.5 rounded-xl">
+            <span class="text-[10px] text-slate-500 dark:text-slate-400 block">符合題數</span>
+            <span id="poolCountText" class="text-base sm:text-xl font-extrabold text-indigo-600 dark:text-indigo-400">0 題</span>
+          </div>
+        </div>
+
+        <!-- Question Count Pills (5 to 40 in steps of 5) -->
+        <div>
+          <label class="block text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">
+            每次練習題數（5～40 題，5 的倍數）
+          </label>
+          <div id="countGrid" class="grid grid-cols-4 gap-2"></div>
+          <p id="poolNotice" class="hidden text-xs text-amber-600 dark:text-amber-400 mt-2 font-medium"></p>
+        </div>
+
+        <!-- 16-Chapter Selector -->
+        <div id="chapterFilterSection" class="hidden">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300">
+              📂 選擇章節 <span id="chapterSelectedSummary" class="text-xs font-normal text-indigo-600 dark:text-indigo-400">(已選全部)</span>
+            </span>
+            <div class="flex items-center gap-2.5 text-xs">
+              <button id="btnSelectAllCh" class="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold py-1">全選</button>
+              <span class="text-slate-300 dark:text-slate-600">|</span>
+              <button id="btnClearAllCh" class="text-slate-500 dark:text-slate-400 hover:underline py-1">清除</button>
+            </div>
+          </div>
+          <div id="chapterChipsWrap" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-64 overflow-y-auto pr-0.5"></div>
+        </div>
+
+        <!-- Toggles -->
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+          <label id="optUnseenFirstWrap" class="flex items-center justify-between cursor-pointer select-none min-h-[40px]">
+            <span class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 pr-2">
+              <span class="font-semibold">🎯 優先抽未做過題目</span>
+              <span id="unseenSubHint" class="block text-[11px] text-slate-400">優先洗牌抽取本輪未刷題目，不足時才從已刷題補齊</span>
+            </span>
+            <input id="chkUnseenFirst" type="checkbox" class="w-5 h-5 accent-indigo-600 rounded shrink-0" checked />
+          </label>
+
+          <label id="optAutoRemoveWrap" class="hidden items-center justify-between cursor-pointer select-none min-h-[40px]">
+            <span class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 pr-2">
+              <span class="font-semibold">✨ 答對後自動移出錯題本</span>
+              <span class="block text-[11px] text-slate-400">在錯題本模式答對時自動移除（當下仍可點選保留）</span>
+            </span>
+            <input id="chkAutoRemove" type="checkbox" class="w-5 h-5 accent-emerald-600 rounded shrink-0" checked />
+          </label>
+        </div>
+
+        <!-- Start Button -->
+        <button id="btnStartQuiz" class="w-full min-h-[52px] py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-base shadow-md shadow-indigo-500/20 transition flex items-center justify-center gap-2">
+          <span>開始測驗</span><span>🚀</span>
+        </button>
+      </div>
+
+      <!-- BROWSE TAB (Clean Metadata Only - Zero Garbled Text) -->
+      <div id="panelBrowse" class="hidden bg-white dark:bg-[#1E293B] rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-700/80 p-3 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="browseSearch" type="text" inputmode="search" placeholder="搜尋題號（例如：107 或 61(b)）..." class="flex-1 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <div class="grid grid-cols-2 sm:flex gap-1.5">
+            <select id="browseFilterStatus" class="px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none">
+              <option value="all">全部狀態</option>
+              <option value="unseen">尚未刷過</option>
+              <option value="seen">已刷過</option>
+              <option value="wrong">僅錯題</option>
+              <option value="starred">僅星號</option>
+            </select>
+            <select id="browseFilterChapter" class="px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none">
+              <option value="all">全部章節</option>
+            </select>
+          </div>
+        </div>
+        <div class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between">
+          <span>符合：<b id="browseResultCount">0</b> 題（點擊展開題目與解答）</span>
+        </div>
+        <div id="browseList" class="space-y-2 max-h-[65vh] overflow-y-auto pr-0.5"></div>
+      </div>
+    </section>
+
+    <!-- 3. ACTIVE QUIZ VIEW (Mobile-First + Sticky Thumb Bar) -->
+    <section id="viewQuiz" class="hidden animate-fade-up space-y-2.5 sm:space-y-3.5 pb-28">
+      <!-- Quiz Top Bar -->
+      <div class="bg-white dark:bg-[#1E293B] rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-700/80 p-2.5 sm:p-3.5 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <button id="btnQuitQuiz" class="px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition shrink-0">
+            ← 首頁
+          </button>
+          <div class="flex items-center gap-2 font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+            <span id="quizProgressFraction">1 / 10</span>
+          </div>
+          <button id="btnStarQuestion" class="w-10 h-10 rounded-xl flex items-center justify-center text-2xl hover:bg-amber-50 dark:hover:bg-amber-950/40 transition shrink-0 focus:outline-none" title="標記星號 (快捷鍵 S)">
+            ☆
+          </button>
+        </div>
+        <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="quizProgressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 10%"></div>
+        </div>
+      </div>
+
+      <!-- Question Card (ONLY 2 Clean Pills in Header: Chapter + Pure ASCII Question Number) -->
+      <div class="bg-white dark:bg-[#1E293B] rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-700/80 overflow-hidden">
+        <div class="px-3 sm:px-4 py-2.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span id="qBadgeChapter" class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 text-xs font-semibold">1. 敘述統計</span>
+            <span id="qBadgeNum" class="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs">題號 1</span>
+          </div>
+        </div>
+
+        <!-- Question Body -->
+        <div class="p-1.5 sm:p-4 space-y-2.5 bg-slate-50/50 dark:bg-slate-900/30">
+          <!-- Shared Group Stem (Expanded by default, collapsible on tap) -->
+          <div id="contextStemWrap" class="hidden rounded-xl border border-indigo-200 dark:border-indigo-800/80 bg-white dark:bg-[#1E293B] overflow-hidden shadow-xs">
+            <button id="btnToggleContextStem" class="w-full px-3 py-2 flex items-center justify-between text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100/80 dark:hover:bg-indigo-900/60 transition">
+              <span id="contextStemTitle">📌 題組 61 共用題幹</span>
+              <span id="contextStemChevron">▲</span>
+            </button>
+            <div id="contextStemBody" class="p-1.5 sm:p-3 bg-white dark:bg-[#1E293B] space-y-2"></div>
+          </div>
+
+          <!-- High-Res Rendered Question Pages -->
+          <div id="questionRenderArea" class="bg-white dark:bg-[#1E293B] rounded-xl p-1.5 sm:p-3.5 border border-slate-200/80 dark:border-slate-700/60 shadow-xs min-h-[120px] flex flex-col items-center justify-center space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Instant Grading & Rendered Answer Panel -->
+      <div id="gradingPanel" class="hidden animate-fade-up space-y-2.5">
+        <div id="resultBanner" class="rounded-2xl p-3 sm:p-4 border flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="resultIcon" class="text-xl sm:text-2xl">✅</span>
+            <div>
+              <div id="resultTitle" class="font-bold text-sm sm:text-base">答對了！</div>
+              <div id="resultSub" class="text-xs opacity-90"></div>
+            </div>
+          </div>
+          <button id="btnUndoRemoveWrong" class="hidden px-3 py-1.5 rounded-xl bg-white/90 text-slate-800 text-xs font-semibold border border-slate-300 hover:bg-white transition">
+            保留在錯題本
+          </button>
+        </div>
+
+        <div class="bg-white dark:bg-[#1E293B] rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-700/80 p-2 sm:p-4 space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <span class="text-xs font-bold tracking-wider text-slate-500 dark:text-slate-400">📖 參考解答</span>
+            <span id="answerPagesBadge" class="text-[11px] font-mono text-slate-400"></span>
+          </div>
+          <div id="answerRenderArea" class="bg-white dark:bg-[#1E293B] rounded-xl p-1.5 sm:p-3 border border-slate-200/70 dark:border-slate-700/60 space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- STICKY BOTTOM THUMB-ZONE ACTION BAR -->
+      <div class="sticky-thumb-bar bg-white/95 dark:bg-[#1E293B]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-slate-700/90 shadow-[0_-4px_20px_rgba(15,23,42,0.08)]">
+        <div class="max-w-3xl mx-auto px-2.5 sm:px-5">
+          <div id="answerButtonsWrap" class="grid grid-cols-2 gap-2.5">
+            <button id="btnAnswerTrue" class="h-[54px] rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-base sm:text-lg shadow-sm transition flex items-center justify-center gap-1.5">
+              <span class="text-xl">⭕</span><span>正確 (True)</span>
+            </button>
+            <button id="btnAnswerFalse" class="h-[54px] rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-bold text-base sm:text-lg shadow-sm transition flex items-center justify-center gap-1.5">
+              <span class="text-xl">❌</span><span>錯誤 (False)</span>
+            </button>
+          </div>
+          <button id="btnNextQuestion" class="hidden w-full h-[54px] rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-base sm:text-lg shadow-md shadow-indigo-500/20 transition flex items-center justify-center gap-2">
+            <span id="btnNextText">下一題 ➔</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. ROUND RESULT VIEW -->
+    <section id="viewSummary" class="hidden animate-fade-up space-y-3.5 pb-8">
+      <div class="bg-white dark:bg-[#1E293B] rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-700/80 p-5 sm:p-6 text-center space-y-4">
+        <div class="inline-flex items-center justify-center w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border-4 border-indigo-500 text-indigo-700 dark:text-indigo-300 font-extrabold text-xl sm:text-2xl">
+          <span id="summaryPercent">0%</span>
+        </div>
+        <div>
+          <h2 id="summaryHeadline" class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">本輪測驗完成！</h2>
+          <p id="summaryStatsLine" class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1"></p>
+        </div>
+
+        <div class="pt-1 space-y-2.5 max-w-md mx-auto">
+          <button id="btnRetryRoundWrong" class="hidden w-full min-h-[50px] py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md shadow-rose-500/25 transition flex items-center justify-center gap-2">
+            <span>🔄</span><span id="btnRetryRoundWrongText">立即重練本輪錯題</span>
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnPlayAgain" class="min-h-[46px] py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition">🎲 再來一輪</button>
+            <button id="btnSummaryHome" class="min-h-[46px] py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm transition">🏠 回首頁</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clean Result List -->
+      <div class="bg-white dark:bg-[#1E293B] rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-700/80 p-3.5 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+          <h3 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">本輪作答明細</h3>
+          <div class="flex gap-1.5 text-xs">
+            <button id="btnSummaryTabWrong" class="px-2.5 py-1.5 rounded-lg font-semibold transition">本輪錯題 (0)</button>
+            <button id="btnSummaryTabAll" class="px-2.5 py-1.5 rounded-lg font-semibold transition">全部 (0)</button>
+          </div>
+        </div>
+        <div id="summaryReviewList" class="space-y-2"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FULL-BOOK CELEBRATION MODAL ==================== -->
+  <div id="modalCelebration" class="hidden fixed inset-0 z-[65] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none w-full h-full"></canvas>
+    <div class="relative z-10 bg-white dark:bg-[#1E293B] rounded-3xl shadow-2xl border border-amber-300/70 dark:border-amber-700/60 w-full max-w-md p-6 text-center space-y-4 animate-pop-in">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center text-3xl shadow-lg shadow-amber-500/30">
+        🏆
+      </div>
+      <div class="space-y-1">
+        <div class="inline-block px-3 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 text-xs font-bold">
+          全書 100% 通關達成！
+        </div>
+        <h3 id="celebrateTitle" class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
+          🎉 恭喜完成全書一輪刷題！
+        </h3>
+        <p id="celebrateSub" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+          你已完成本輪全部題目，系統已為你累計完成輪數！
+        </p>
+      </div>
+
+      <div class="text-left space-y-2.5 bg-slate-50 dark:bg-slate-800/80 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm">
+        <div class="flex items-start gap-2 text-emerald-700 dark:text-emerald-300 font-medium">
+          <span class="shrink-0">✅</span>
+          <span>已自動清空「已刷過」進度紀錄，準備展開全新一輪不重複刷題</span>
+        </div>
+        <div class="flex items-start gap-2 text-indigo-700 dark:text-indigo-300 font-medium">
+          <span class="shrink-0">🛡️</span>
+          <span id="celebratePreserveText">你的「錯題本 (0 題)」與「星號收藏 (0 題)」已完整保留，完全不會清除</span>
+        </div>
+      </div>
+
+      <button id="btnConfirmCelebration" class="w-full min-h-[50px] py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-indigo-500/25 transition">
+        太棒了！繼續查看結算 🚀
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div id="modalSettings" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white dark:bg-[#1E293B] rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden animate-fade-up">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="font-bold text-base text-slate-900 dark:text-white">⚙️ 設定與題庫管理</h3>
+        <button id="btnCloseSettings" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500">✕</button>
+      </div>
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-sm">
+        <!-- PDF Status -->
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
+          <div class="font-semibold text-slate-800 dark:text-slate-100">📄 題庫來源狀態</div>
+          <p id="settingsPdfInfo" class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">尚未匯入 PDF</p>
+          <div class="pt-1">
+            <label for="pdfReimportInput" class="inline-block px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer transition">
+              重新匯入 / 更換 PDF
+            </label>
+            <input id="pdfReimportInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+          </div>
+        </div>
+
+        <!-- Standalone Export -->
+        <div class="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/70 space-y-2">
+          <div class="font-bold text-indigo-900 dark:text-indigo-200">📦 產生並下載免匯入完整版 (.html)</div>
+          <p class="text-xs text-indigo-800/80 dark:text-indigo-300/80 leading-relaxed">
+            將整份 PDF 直接封裝進單一網頁檔。存到手機或電腦後點開即可秒進題庫，<b>完全不用再手動匯入檔案</b>。
+          </p>
+          <button id="btnExportStandalone" class="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+            <span>⬇️ 產生並下載免匯入完整版 (.html)</span>
+          </button>
+          <div id="exportStandaloneProgress" class="hidden text-[11px] font-medium text-indigo-700 dark:text-indigo-300 text-center pt-1"></div>
+        </div>
+
+        <!-- JSON Backup -->
+        <div class="space-y-2">
+          <div class="font-semibold text-slate-800 dark:text-slate-100">💾 學習進度備份與還原</div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">包含已刷進度、完成輪數、錯題本與星號收藏。</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnExportBackup" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition">⬇️ 匯出備份 (JSON)</button>
+            <label for="importBackupInput" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-center cursor-pointer transition">⬆️ 匯入備份 (JSON)</label>
+            <input id="importBackupInput" type="file" accept="application/json,.json" class="hidden" />
+          </div>
+        </div>
+
+        <!-- Reset -->
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+          <div class="font-semibold text-rose-600 dark:text-rose-400">🔄 進度重置</div>
+          <button id="btnResetSeenOnly" class="w-full py-2.5 px-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-bold hover:bg-amber-100 dark:hover:bg-amber-950/70 transition">
+            🔄 重置已刷進度（保留錯題本與星號）
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnResetWrong" class="py-2 px-3 rounded-xl border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 text-xs font-semibold">清空錯題本</button>
+            <button id="btnResetAllStats" class="py-2 px-3 rounded-xl border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 text-xs font-semibold">重置全部紀錄</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRM MODAL ==================== -->
+  <div id="modalConfirm" class="hidden fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#1E293B] rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-sm p-5 space-y-4 animate-fade-up">
+      <h3 id="confirmTitle" class="font-bold text-base text-slate-900 dark:text-white">確認操作</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btnConfirmCancel" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-medium">取消</button>
+        <button id="btnConfirmOk" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST ==================== -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[80] pointer-events-none opacity-0 transition-all duration-300 -translate-y-2 w-max max-w-[92vw]">
+    <div id="toastInner" class="px-4 py-2.5 rounded-xl bg-slate-900/95 dark:bg-slate-100/95 text-white dark:text-slate-900 text-xs sm:text-sm font-medium shadow-lg text-center"></div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. CONSTANTS & CLEAN HARDCODED 16-CHAPTER DEFINITIONS
+      // =========================================================================
+      const PDFJS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174';
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = `${PDFJS_CDN}/pdf.worker.min.js`;
+      }
+
+      const CHAPTERS = [
+        { id: 1,  title: '1. 敘述統計',           fallbackPage: 3 },
+        { id: 2,  title: '2. 機率模型',           fallbackPage: 47 },
+        { id: 3,  title: '3. 單變量隨機變數',     fallbackPage: 93 },
+        { id: 4,  title: '4. 雙變量隨機變數',     fallbackPage: 115 },
+        { id: 5,  title: '5. 常用的離散隨機變數', fallbackPage: 130 },
+        { id: 6,  title: '6. 常用的連續隨機變數', fallbackPage: 148 },
+        { id: 7,  title: '7. 抽樣分配與漸近理論', fallbackPage: 166 },
+        { id: 8,  title: '8. 點估計',             fallbackPage: 248 },
+        { id: 9,  title: '9. 區間估計',           fallbackPage: 254 },
+        { id: 10, title: '10. 假設檢定',          fallbackPage: 287 },
+        { id: 11, title: '11. 變異數分析',        fallbackPage: 368 },
+        { id: 12, title: '12. 簡單迴歸分析',      fallbackPage: 383 },
+        { id: 13, title: '13. 多元迴歸分析',      fallbackPage: 426 },
+        { id: 14, title: '14. 卡方檢定',          fallbackPage: 434 },
+        { id: 15, title: '15. 無母數統計',        fallbackPage: 436 },
+        { id: 16, title: '16. 跨章節題組',        fallbackPage: 446 }
+      ];
+
+      const COUNT_OPTIONS = [5, 10, 15, 20, 25, 30, 35, 40];
+
+      // =========================================================================
+      // 2. INDEXEDDB & LOCALSTORAGE PERSISTENCE
+      // =========================================================================
+      const DB_NAME = 'StatsTFQuizDB_v5';
+      const DB_VERSION = 1;
+      const STORAGE_KEY = 'stats_tf_v5_progress';
+
+      function openDB() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('files')) db.createObjectStore('files');
+            if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function idbSet(store, key, val) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(store, 'readwrite');
+          tx.objectStore(store).put(val, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function idbGet(store, key) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(store, 'readonly');
+          const req = tx.objectStore(store).get(key);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function defaultProgress() {
+        return {
+          seenIds: [],
+          completedCycles: 0,
+          wrongIds: [],
+          starredIds: [],
+          settings: {
+            unseenFirst: true,
+            autoRemoveOnCorrect: true,
+            darkMode: false
+          }
+        };
+      }
+
+      function loadProgress() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultProgress();
+          const p = JSON.parse(raw);
+          return {
+            ...defaultProgress(),
+            ...p,
+            seenIds: Array.isArray(p.seenIds) ? p.seenIds : [],
+            wrongIds: Array.isArray(p.wrongIds) ? p.wrongIds : [],
+            starredIds: Array.isArray(p.starredIds) ? p.starredIds : [],
+            completedCycles: Number.isFinite(p.completedCycles) ? p.completedCycles : 0,
+            settings: { ...defaultProgress().settings, ...(p.settings || {}) }
+          };
+        } catch {
+          return defaultProgress();
+        }
+      }
+
+      function saveProgress() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.progress));
+        } catch (err) {
+          console.error('Failed to save progress:', err);
+        }
+      }
+
+      // =========================================================================
+      // 3. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        pdfDoc: null,
+        pdfBytes: null,
+        fileName: null,
+        totalPages: 0,
+        questions: [],
+        footerTopMap: {},
+        progress: loadProgress(),
+        activeTab: 'random',
+        selectedCount: 10,
+        selectedChapters: new Set(CHAPTERS.map(c => c.id)),
+        quiz: null,
+        summaryTab: 'wrong',
+        pageCache: new Map(),
+        PAGE_CACHE_LIMIT: 60,
+        confettiRaf: null,
+        pendingCelebration: false
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      // =========================================================================
+      // 4. UI UTILITIES
+      // =========================================================================
+      let toastTimer = null;
+      function showToast(msg, duration = 2600) {
+        const el = $('toast');
+        $('toastInner').textContent = msg;
+        el.classList.remove('opacity-0', '-translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0', '-translate-y-2');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, duration);
+      }
+
+      function showConfirm(title, message) {
+        return new Promise((resolve) => {
+          $('confirmTitle').textContent = title;
+          $('confirmMessage').textContent = message;
+          $('modalConfirm').classList.remove('hidden');
+          const done = (ok) => {
+            $('modalConfirm').classList.add('hidden');
+            $('btnConfirmOk').onclick = null;
+            $('btnConfirmCancel').onclick = null;
+            resolve(ok);
+          };
+          $('btnConfirmOk').onclick = () => done(true);
+          $('btnConfirmCancel').onclick = () => done(false);
+        });
+      }
+
+      function applyTheme() {
+        const isDark = Boolean(state.progress.settings.darkMode);
+        document.documentElement.classList.toggle('dark', isDark);
+        $('iconDarkMode').textContent = isDark ? '☀️' : '🌙';
+      }
+
+      function switchView(viewId) {
+        ['viewUpload', 'viewHome', 'viewQuiz', 'viewSummary'].forEach(v => {
+          $(v).classList.toggle('hidden', v !== viewId);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function getChapterTitle(chapterId) {
+        const ch = CHAPTERS.find(c => c.id === chapterId);
+        return ch ? ch.title : CHAPTERS[CHAPTERS.length - 1].title;
+      }
+
+      function getValidIdSet() {
+        return new Set(state.questions.map(q => q.id));
+      }
+
+      function getValidSeenSet() {
+        const valid = getValidIdSet();
+        return new Set(state.progress.seenIds.filter(id => valid.has(id)));
+      }
+
+      function isWrong(qId) {
+        return state.progress.wrongIds.includes(qId);
+      }
+
+      function addWrong(qId) {
+        if (!state.progress.wrongIds.includes(qId)) {
+          state.progress.wrongIds.push(qId);
+          saveProgress();
+        }
+      }
+
+      function removeWrong(qId) {
+        const idx = state.progress.wrongIds.indexOf(qId);
+        if (idx >= 0) {
+          state.progress.wrongIds.splice(idx, 1);
+          saveProgress();
+        }
+      }
+
+      function isStarred(qId) {
+        return state.progress.starredIds.includes(qId);
+      }
+
+      function toggleStar(qId) {
+        const idx = state.progress.starredIds.indexOf(qId);
+        let nowStar = false;
+        if (idx >= 0) {
+          state.progress.starredIds.splice(idx, 1);
+        } else {
+          state.progress.starredIds.push(qId);
+          nowStar = true;
+        }
+        saveProgress();
+        updateHeaderStats();
+        return nowStar;
+      }
+
+      function markSeen(qId) {
+        if (!state.progress.seenIds.includes(qId)) {
+          state.progress.seenIds.push(qId);
+          saveProgress();
+        }
+      }
+
+      function updateHeaderStats() {
+        const total = state.questions.length;
+        const valid = getValidIdSet();
+        const wrongCount = state.progress.wrongIds.filter(id => valid.has(id)).length;
+        const starCount = state.progress.starredIds.filter(id => valid.has(id)).length;
+        const seenCount = getValidSeenSet().size;
+        const remain = Math.max(0, total - seenCount);
+        const pct = total > 0 ? Math.min(100, Math.round((seenCount / total) * 100)) : 0;
+
+        $('statTotalCount').textContent = total;
+        $('statWrongCount').textContent = wrongCount;
+        $('statStarCount').textContent = starCount;
+        $('tabWrongBadge').textContent = `(${wrongCount})`;
+        $('tabStarBadge').textContent = `(${starCount})`;
+
+        $('headerStatsPills').classList.toggle('hidden', total === 0);
+        if (total > 0) $('headerStatsPills').classList.add('flex');
+
+        $('bookProgressHeadline').textContent = `本輪刷題進度：已刷 ${seenCount} / 總共 ${total} 題（剩 ${remain} 題未刷）`;
+        $('cycleBadge').textContent = `🏆 已完成 ${state.progress.completedCycles} 輪`;
+        $('bookProgressBar').style.width = `${pct}%`;
+      }
+
+      function shuffleArray(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      // =========================================================================
+      // 5. PDF.JS LOADER WITH AUTOMATIC WORKER FALLBACK
+      // =========================================================================
+      async function loadPdfDocument(uint8Array) {
+        const bytesCopy = new Uint8Array(uint8Array);
+        try {
+          return await pdfjsLib.getDocument({ data: bytesCopy }).promise;
+        } catch (err) {
+          console.warn('PDF.js worker failed, falling back to disableWorker:', err);
+          return await pdfjsLib.getDocument({ data: new Uint8Array(uint8Array), disableWorker: true }).promise;
+        }
+      }
+
+      // =========================================================================
+      // 6. ROBUST 511-PAGE LOOKAHEAD FSM PARSER
+      // =========================================================================
+      async function detectChapterStartPages(pdfDoc) {
+        const starts = CHAPTERS.map(c => ({ id: c.id, page: c.fallbackPage }));
+        try {
+          const foundPages = [];
+          for (let p = 1; p <= Math.min(2, pdfDoc.numPages); p++) {
+            const page = await pdfDoc.getPage(p);
+            const vp = page.getViewport({ scale: 1 });
+            const annots = await page.getAnnotations();
+            const linkAnnots = annots
+              .filter(a => a.subtype === 'Link' && a.dest && a.rect && a.rect[1] > vp.height * 0.12)
+              .sort((a, b) => b.rect[1] - a.rect[1]);
+
+            for (const a of linkAnnots) {
+              let dest = a.dest;
+              if (typeof dest === 'string') {
+                dest = await pdfDoc.getDestination(dest);
+              }
+              if (Array.isArray(dest) && dest[0]) {
+                const pageIdx = await pdfDoc.getPageIndex(dest[0]);
+                const pageNum = pageIdx + 1;
+                if (pageNum >= 3) foundPages.push(pageNum);
+              }
+            }
+          }
+          if (foundPages.length === CHAPTERS.length) {
+            for (let i = 0; i < CHAPTERS.length; i++) {
+              starts[i].page = foundPages[i];
+            }
+          }
+        } catch (err) {
+          console.warn('TOC link detection fallback used:', err);
+        }
+        return starts;
+      }
+
+      function resolveChapterId(pageNum, chapterStarts) {
+        let chId = 1;
+        for (const ch of chapterStarts) {
+          if (pageNum >= ch.page) chId = ch.id;
+          else break;
+        }
+        return chId;
+      }
+
+      async function extractPageInfo(pdfDoc, pageNum) {
+        const page = await pdfDoc.getPage(pageNum);
+        const vp = page.getViewport({ scale: 1 });
+        const textContent = await page.getTextContent();
+
+        // Detect footer vertical Y coordinate (PDF y=0 is bottom)
+        let footerTopY = vp.height * 0.085;
+        let detectedFooterMaxY = 0;
+
+        for (const item of textContent.items) {
+          const str = (item.str || '').trim();
+          if (!str) continue;
+          const y = item.transform ? item.transform[5] : 0;
+          const h = item.height || 10;
+          if (y < vp.height * 0.14 && (str.includes('許誠哲') || str.includes('目錄頁') || str === '©' || str === '◎')) {
+            detectedFooterMaxY = Math.max(detectedFooterMaxY, y + h);
+          }
+        }
+        if (detectedFooterMaxY > 0) {
+          footerTopY = Math.min(vp.height * 0.16, detectedFooterMaxY + 4);
+        }
+
+        // Filter body items strictly above footerTopY
+        const bodyItems = textContent.items
+          .filter(item => {
+            const str = (item.str || '').trim();
+            if (!str) return false;
+            const y = item.transform ? item.transform[5] : 0;
+            return y > footerTopY;
+          })
+          .map(item => ({
+            str: item.str,
+            x: item.transform ? item.transform[4] : 0,
+            y: item.transform ? item.transform[5] : 0
+          }))
+          .sort((a, b) => {
+            if (Math.abs(b.y - a.y) > 4) return b.y - a.y;
+            return a.x - b.x;
+          });
+
+        // Reconstruct lines for accurate header/anchor detection
+        const lines = [];
+        for (const it of bodyItems) {
+          const last = lines[lines.length - 1];
+          if (!last || Math.abs(last.y - it.y) > 4) {
+            lines.push({ y: it.y, text: it.str });
+          } else {
+            last.text += ' ' + it.str;
+          }
+        }
+
+        const bodyText = lines.map(l => l.text).join('\n').trim();
+        const compactText = bodyText.replace(/\s+/g, '');
+
+        return {
+          pageNum,
+          footerTopY,
+          pageHeight: vp.height,
+          lines: lines.map(l => l.text.trim()),
+          bodyText,
+          compactText
+        };
+      }
+
+      function classifyPage(info) {
+        // Blank or footer-only page (e.g. p.511)
+        if (!info.compactText || info.compactText.length < 2) {
+          return { kind: 'BLANK' };
+        }
+
+        // Answer start page
+        if (/參\s*考\s*解\s*答/.test(info.bodyText)) {
+          const afterHeader = info.compactText.split(/參考解答/).slice(1).join('');
+          const idxTrue = afterHeader.indexOf('正確');
+          const idxFalse = afterHeader.indexOf('錯誤');
+          let answer = null;
+          if (idxTrue >= 0 && (idxFalse < 0 || idxTrue < idxFalse)) {
+            answer = true;
+          } else if (idxFalse >= 0) {
+            answer = false;
+          }
+          return { kind: 'ANS_START', answer };
+        }
+
+        const firstLine = info.lines[0] || '';
+        const topThree = info.lines.slice(0, 3).join(' ');
+
+        // Sub-question start page: starts with (a)..(g)
+        const subMatch = firstLine.match(/^\s*\(([a-g])\)/i);
+        if (subMatch) {
+          return { kind: 'SUB_START', subLetter: subMatch[1].toLowerCase() };
+        }
+
+        // Main question start page: ASCII digits + dot OR 《 in top lines
+        const numMatch = firstLine.match(/^\s*(\d{1,3})\s*[\.．]/);
+        const hasSchoolBracket = topThree.includes('《');
+        const hasSubA = /(?:^|\n)\s*\(a\)/i.test(info.bodyText);
+
+        if (numMatch || hasSchoolBracket) {
+          return {
+            kind: 'MAIN_START',
+            parsedNum: numMatch ? parseInt(numMatch[1], 10) : null,
+            hasSubA
+          };
+        }
+
+        // Continuation or garbled-header page (resolved via Lookahead FSM)
+        return { kind: 'CONT', hasSubA };
+      }
+
+      async function parseEntirePdf(pdfDoc, onProgress) {
+        const totalPages = pdfDoc.numPages;
+        const chapterStarts = await detectChapterStartPages(pdfDoc);
+        const pageInfos = [];
+        const footerTopMap = {};
+
+        for (let p = 3; p <= totalPages; p++) {
+          const info = await extractPageInfo(pdfDoc, p);
+          footerTopMap[p] = info.footerTopY;
+          pageInfos.push({ info, cls: classifyPage(info) });
+          if (onProgress && (p % 10 === 0 || p === totalPages)) {
+            onProgress(p, totalPages);
+            await new Promise(r => setTimeout(r, 0));
+          }
+        }
+
+        // Lookahead FSM to build clean question objects
+        const questions = [];
+        let mode = 'IDLE'; // 'IDLE' | 'IN_Q' | 'IN_A'
+        let currentQ = null;
+        let lastMainNum = 0;
+        let currentMainStemPages = [];
+
+        function finalizeCurrentQ() {
+          if (!currentQ) return;
+          if (currentQ.qPages.length > 0 && currentQ.aPages.length > 0) {
+            const cleanNo = `${currentQ.mainNum}${currentQ.subLetter ? `(${currentQ.subLetter})` : ''}`;
+            questions.push({
+              id: `q_${cleanNo}_p${currentQ.qPages[0]}`,
+              mainNum: currentQ.mainNum,
+              subLetter: currentQ.subLetter || null,
+              displayNo: cleanNo,
+              chapterId: resolveChapterId(currentQ.qPages[0], chapterStarts),
+              qPages: currentQ.qPages,
+              aPages: currentQ.aPages,
+              stemPages: currentQ.stemPages || [],
+              answer: currentQ.answer !== null ? currentQ.answer : false
+            });
+          }
+          currentQ = null;
+        }
+
+        function startNewMainQuestion(pageNum, parsedNum, hasSubA) {
+          finalizeCurrentQ();
+          if (parsedNum && parsedNum > lastMainNum && parsedNum <= lastMainNum + 5) {
+            lastMainNum = parsedNum;
+          } else {
+            lastMainNum += 1;
+          }
+          currentMainStemPages = hasSubA ? [pageNum] : [];
+          currentQ = {
+            mainNum: lastMainNum,
+            subLetter: hasSubA ? 'a' : null,
+            qPages: [pageNum],
+            aPages: [],
+            stemPages: [],
+            answer: null
+          };
+          mode = 'IN_Q';
+        }
+
+        function startNewSubQuestion(pageNum, subLetter) {
+          finalizeCurrentQ();
+          if (lastMainNum === 0) lastMainNum = 1;
+          currentQ = {
+            mainNum: lastMainNum,
+            subLetter,
+            qPages: [pageNum],
+            aPages: [],
+            stemPages: subLetter === 'a' ? [] : [...currentMainStemPages],
+            answer: null
+          };
+          mode = 'IN_Q';
+        }
+
+        for (let i = 0; i < pageInfos.length; i++) {
+          const { info, cls } = pageInfos[i];
+          const p = info.pageNum;
+
+          if (cls.kind === 'BLANK') continue;
+
+          if (cls.kind === 'ANS_START') {
+            if (!currentQ) {
+              // Orphan answer safety fallback
+              startNewMainQuestion(p, null, false);
+            }
+            currentQ.aPages.push(p);
+            if (currentQ.answer === null && cls.answer !== null) {
+              currentQ.answer = cls.answer;
+            }
+            mode = 'IN_A';
+            continue;
+          }
+
+          if (cls.kind === 'MAIN_START') {
+            startNewMainQuestion(p, cls.parsedNum, cls.hasSubA);
+            continue;
+          }
+
+          if (cls.kind === 'SUB_START') {
+            if (mode === 'IN_Q' && currentQ && !currentQ.subLetter && cls.subLetter === 'a') {
+              // Stem spanned previous page(s), now (a) starts on this page (e.g. Q79 p.176-177, Q112 p.256-257)
+              currentMainStemPages = [...currentQ.qPages];
+              currentQ.subLetter = 'a';
+              currentQ.qPages.push(p);
+            } else {
+              startNewSubQuestion(p, cls.subLetter);
+            }
+            continue;
+          }
+
+          // cls.kind === 'CONT' -> Look ahead to next non-blank, non-CONT page
+          let nextAnchorKind = 'EOF';
+          for (let j = i + 1; j < pageInfos.length; j++) {
+            const k = pageInfos[j].cls.kind;
+            if (k !== 'BLANK' && k !== 'CONT') {
+              nextAnchorKind = k;
+              break;
+            }
+          }
+
+          if (mode === 'IN_Q' && currentQ) {
+            currentQ.qPages.push(p);
+            if (cls.hasSubA && !currentQ.subLetter) {
+              currentQ.subLetter = 'a';
+              currentMainStemPages = [...currentQ.qPages];
+            }
+          } else if (mode === 'IN_A' && currentQ) {
+            if (nextAnchorKind === 'ANS_START') {
+              // Next anchor is an answer -> this page is actually a new question with garbled header!
+              startNewMainQuestion(p, null, cls.hasSubA);
+            } else {
+              // Multi-page answer continuation (e.g. Q56, Q87, Q172, Q173, Q178, Q181)
+              currentQ.aPages.push(p);
+            }
+          } else {
+            startNewMainQuestion(p, null, cls.hasSubA);
+          }
+        }
+
+        finalizeCurrentQ();
+        return { questions, footerTopMap, totalPages };
+      }
+
+      // =========================================================================
+      // 7. HIGH-RESOLUTION CANVAS RENDERING + SMART BOTTOM WHITE-SPACE TRIM
+      // =========================================================================
+      async function renderPageDataUrl(pageNum) {
+        if (state.pageCache.has(pageNum)) {
+          const val = state.pageCache.get(pageNum);
+          state.pageCache.delete(pageNum);
+          state.pageCache.set(pageNum, val);
+          return val;
+        }
+
+        if (!state.pdfDoc) throw new Error('PDF 尚未載入');
+        const page = await state.pdfDoc.getPage(pageNum);
+        const dpr = Math.min(window.devicePixelRatio || 2, 3);
+        const scale = Math.max(2, dpr);
+        const viewport = page.getViewport({ scale });
+
+        const rawCanvas = document.createElement('canvas');
+        rawCanvas.width = Math.ceil(viewport.width);
+        rawCanvas.height = Math.ceil(viewport.height);
+        const rawCtx = rawCanvas.getContext('2d', { willReadFrequently: true });
+        rawCtx.fillStyle = '#FFFFFF';
+        rawCtx.fillRect(0, 0, rawCanvas.width, rawCanvas.height);
+
+        await page.render({ canvasContext: rawCtx, viewport }).promise;
+
+        // Crop bottom footer using footerTopY
+        const footerTopY = state.footerTopMap[pageNum] || (viewport.height / scale) * 0.085;
+        const maxKeepHeight = Math.max(60, Math.floor(rawCanvas.height - footerTopY * scale));
+
+        // Smartly trim excessive blank white space from the bottom up
+        const imgData = rawCtx.getImageData(0, 0, rawCanvas.width, maxKeepHeight);
+        const data = imgData.data;
+        const w = rawCanvas.width;
+        let lastContentRow = 40;
+
+        for (let y = maxKeepHeight - 1; y >= 0; y--) {
+          let rowHasInk = false;
+          const rowOffset = y * w * 4;
+          for (let x = 0; x < w; x += 2) {
+            const idx = rowOffset + x * 4;
+            if (data[idx] < 245 || data[idx + 1] < 245 || data[idx + 2] < 245) {
+              rowHasInk = true;
+              break;
+            }
+          }
+          if (rowHasInk) {
+            lastContentRow = y;
+            break;
+          }
+        }
+
+        const padBottom = Math.round(14 * scale);
+        const finalHeight = Math.min(maxKeepHeight, lastContentRow + padBottom);
+
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = rawCanvas.width;
+        outCanvas.height = Math.max(60, finalHeight);
+        const outCtx = outCanvas.getContext('2d');
+        outCtx.fillStyle = '#FFFFFF';
+        outCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+        outCtx.drawImage(rawCanvas, 0, 0, rawCanvas.width, outCanvas.height, 0, 0, outCanvas.width, outCanvas.height);
+
+        const dataUrl = outCanvas.toDataURL('image/webp', 0.92);
+
+        // LRU cache management
+        if (state.pageCache.size >= state.PAGE_CACHE_LIMIT) {
+          const oldestKey = state.pageCache.keys().next().value;
+          state.pageCache.delete(oldestKey);
+        }
+        state.pageCache.set(pageNum, dataUrl);
+        return dataUrl;
+      }
+
+      async function renderPagesIntoContainer(container, pageNums) {
+        container.innerHTML = '<div class="py-8 text-xs text-slate-400 text-center">正在渲染高畫質題目...</div>';
+        try {
+          const urls = await Promise.all(pageNums.map(p => renderPageDataUrl(p)));
+          container.innerHTML = '';
+          for (const url of urls) {
+            const img = document.createElement('img');
+            img.src = url;
+            img.alt = 'PDF 頁面';
+            img.className = 'pdf-paper-img';
+            container.appendChild(img);
+          }
+        } catch (err) {
+          container.innerHTML = `<div class="py-6 text-xs text-rose-500 text-center">渲染失敗：${err.message}</div>`;
+        }
+      }
+
+      // =========================================================================
+      // 8. HOME DASHBOARD & MODE SELECTION
+      // =========================================================================
+      function renderCountPills() {
+        const grid = $('countGrid');
+        grid.innerHTML = '';
+        for (const n of COUNT_OPTIONS) {
+          const active = state.selectedCount === n;
+          const btn = document.createElement('button');
+          btn.textContent = `${n} 題`;
+          btn.className = active
+            ? 'min-h-[44px] py-2 rounded-xl bg-indigo-600 text-white font-bold text-sm shadow-sm transition'
+            : 'min-h-[44px] py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-sm transition';
+          btn.onclick = () => {
+            state.selectedCount = n;
+            renderCountPills();
+            updatePoolInfo();
+          };
+          grid.appendChild(btn);
+        }
+      }
+
+      function renderChapterChips() {
+        const wrap = $('chapterChipsWrap');
+        wrap.innerHTML = '';
+        const countsByCh = {};
+        for (const q of state.questions) {
+          countsByCh[q.chapterId] = (countsByCh[q.chapterId] || 0) + 1;
+        }
+
+        for (const ch of CHAPTERS) {
+          const count = countsByCh[ch.id] || 0;
+          const selected = state.selectedChapters.has(ch.id);
+          const btn = document.createElement('button');
+          btn.className = selected
+            ? 'flex items-center justify-between px-3 py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-400 dark:border-indigo-600 text-indigo-800 dark:text-indigo-200 text-xs font-semibold transition text-left'
+            : 'flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 text-xs font-medium transition text-left';
+          btn.innerHTML = `<span class="truncate pr-2">${ch.title}</span><span class="shrink-0 font-mono opacity-80">${count}</span>`;
+          btn.onclick = () => {
+            if (state.selectedChapters.has(ch.id)) state.selectedChapters.delete(ch.id);
+            else state.selectedChapters.add(ch.id);
+            renderChapterChips();
+            updatePoolInfo();
+          };
+          wrap.appendChild(btn);
+        }
+
+        const selCount = state.selectedChapters.size;
+        $('chapterSelectedSummary').textContent = selCount === CHAPTERS.length ? '(已選全部)' : `(已選 ${selCount} 章)`;
+      }
+
+      function getFilteredPool() {
+        if (state.activeTab === 'random') {
+          return [...state.questions];
+        }
+        if (state.activeTab === 'chapter') {
+          return state.questions.filter(q => state.selectedChapters.has(q.chapterId));
+        }
+        if (state.activeTab === 'wrong') {
+          const wrongSet = new Set(state.progress.wrongIds);
+          return state.questions.filter(q => wrongSet.has(q.id));
+        }
+        if (state.activeTab === 'starred') {
+          const starSet = new Set(state.progress.starredIds);
+          return state.questions.filter(q => starSet.has(q.id));
+        }
+        return [];
+      }
+
+      function updatePoolInfo() {
+        const pool = getFilteredPool();
+        const seenSet = getValidSeenSet();
+        const unseenCount = pool.filter(q => !seenSet.has(q.id)).length;
+
+        $('poolCountText').textContent = `${pool.length} 題`;
+        $('btnStartQuiz').disabled = pool.length === 0;
+
+        const notice = $('poolNotice');
+        if (pool.length === 0) {
+          notice.classList.remove('hidden');
+          notice.textContent = state.activeTab === 'wrong'
+            ? '目前錯題本是空的，太強了！'
+            : state.activeTab === 'starred'
+              ? '目前還沒有收藏任何星號題目。'
+              : '請至少選擇一個章節。';
+        } else if (pool.length < state.selectedCount) {
+          notice.classList.remove('hidden');
+          notice.textContent = `此範圍共 ${pool.length} 題，將全數出題。`;
+        } else {
+          notice.classList.add('hidden');
+        }
+
+        $('unseenSubHint').textContent = `此範圍尚有 ${unseenCount} 題未刷，將優先抽出未刷題目`;
+      }
+
+      function setActiveTab(tab) {
+        state.activeTab = tab;
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const isCurrent = btn.dataset.tab === tab;
+          btn.className = isCurrent
+            ? 'tab-btn min-h-[46px] py-1.5 px-0.5 rounded-xl text-[11px] sm:text-xs font-bold bg-indigo-600 text-white shadow-sm transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1'
+            : 'tab-btn min-h-[46px] py-1.5 px-0.5 rounded-xl text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1';
+        });
+
+        const isBrowse = tab === 'browse';
+        $('panelQuizSetup').classList.toggle('hidden', isBrowse);
+        $('panelBrowse').classList.toggle('hidden', !isBrowse);
+
+        if (isBrowse) {
+          renderBrowseList();
+          return;
+        }
+
+        const metaMap = {
+          random:  { title: '隨機綜合刷題', desc: '從全部 16 個章節中隨機出題，支援未刷優先模式。' },
+          chapter: { title: '依章節篩選刷題', desc: '自由勾選想強化的特定章節進行集中練習。' },
+          wrong:   { title: '錯題本專區', desc: '針對過去答錯的題目反覆加強，答對可自動移出。' },
+          starred: { title: '星號收藏專區', desc: '複習你手動標記 ⭐ 的重點與陷阱觀念題。' }
+        };
+        $('setupTitle').textContent = metaMap[tab].title;
+        $('setupDesc').textContent = metaMap[tab].desc;
+        $('chapterFilterSection').classList.toggle('hidden', tab !== 'chapter');
+        $('optAutoRemoveWrap').classList.toggle('hidden', tab !== 'wrong');
+        if (tab === 'wrong') $('optAutoRemoveWrap').classList.add('flex');
+
+        renderChapterChips();
+        updatePoolInfo();
+      }
+
+      // =========================================================================
+      // 9. QUIZ ENGINE (UNSEEN-FIRST + INSTANT FEEDBACK + CYCLE COMPLETION)
+      // =========================================================================
+      function startQuiz(customQuestions = null, modeLabel = null) {
+        let selected = [];
+        if (customQuestions) {
+          selected = shuffleArray(customQuestions);
+        } else {
+          const pool = getFilteredPool();
+          if (pool.length === 0) return;
+          const targetCount = Math.min(state.selectedCount, pool.length);
+
+          if (state.progress.settings.unseenFirst) {
+            const seenSet = getValidSeenSet();
+            const unseen = shuffleArray(pool.filter(q => !seenSet.has(q.id)));
+            const seen = shuffleArray(pool.filter(q => seenSet.has(q.id)));
+            selected = unseen.slice(0, targetCount);
+            if (selected.length < targetCount) {
+              selected = selected.concat(seen.slice(0, targetCount - selected.length));
+            }
+          } else {
+            selected = shuffleArray(pool).slice(0, targetCount);
+          }
+        }
+
+        state.quiz = {
+          mode: modeLabel || state.activeTab,
+          isWrongMode: !customQuestions && state.activeTab === 'wrong',
+          questions: selected,
+          currentIndex: 0,
+          records: [], // { q, userAnswer, isCorrect }
+          answeredCurrent: false,
+          autoRemovedCurrentWrong: false
+        };
+        state.pendingCelebration = false;
+
+        switchView('viewQuiz');
+        renderCurrentQuestion();
+      }
+
+      async function renderCurrentQuestion() {
+        const qz = state.quiz;
+        if (!qz) return;
+        const q = qz.questions[qz.currentIndex];
+        qz.answeredCurrent = false;
+        qz.autoRemovedCurrentWrong = false;
+
+        // Top progress bar
+        $('quizProgressFraction').textContent = `${qz.currentIndex + 1} / ${qz.questions.length}`;
+        $('quizProgressBar').style.width = `${Math.round(((qz.currentIndex + 1) / qz.questions.length) * 100)}%`;
+
+        // Star button
+        updateQuizStarButton(q.id);
+
+        // Clean Header: ONLY 2 clean pills (Chapter + Pure ASCII Question Number)
+        $('qBadgeChapter').textContent = getChapterTitle(q.chapterId);
+        $('qBadgeNum').textContent = `題號 ${q.displayNo}`;
+
+        // Reset grading & sticky bar
+        $('gradingPanel').classList.add('hidden');
+        $('answerButtonsWrap').classList.remove('hidden');
+        $('btnNextQuestion').classList.add('hidden');
+        $('btnUndoRemoveWrong').classList.add('hidden');
+
+        // Shared Group Stem (if applicable)
+        const stemWrap = $('contextStemWrap');
+        const stemBody = $('contextStemBody');
+        if (q.stemPages && q.stemPages.length > 0) {
+          stemWrap.classList.remove('hidden');
+          $('contextStemTitle').textContent = `📌 題組 ${q.mainNum} 共用題幹`;
+          stemBody.classList.remove('hidden');
+          $('contextStemChevron').textContent = '▲';
+          renderPagesIntoContainer(stemBody, q.stemPages);
+        } else {
+          stemWrap.classList.add('hidden');
+          stemBody.innerHTML = '';
+        }
+
+        // Render Question PDF Pages
+        await renderPagesIntoContainer($('questionRenderArea'), q.qPages);
+
+        // Preload answer pages in background
+        q.aPages.forEach(p => renderPageDataUrl(p).catch(() => {}));
+      }
+
+      function updateQuizStarButton(qId) {
+        const starred = isStarred(qId);
+        const btn = $('btnStarQuestion');
+        btn.textContent = starred ? '⭐' : '☆';
+        btn.classList.toggle('text-amber-400', starred);
+        btn.classList.toggle('text-slate-400', !starred);
+      }
+
+      async function handleUserAnswer(userChoice) {
+        const qz = state.quiz;
+        if (!qz || qz.answeredCurrent) return;
+        qz.answeredCurrent = true;
+
+        const q = qz.questions[qz.currentIndex];
+        const isCorrect = userChoice === q.answer;
+
+        // Record answer
+        qz.records.push({ q, userAnswer: userChoice, isCorrect });
+
+        // Track seen & check 100% full-book completion
+        const wasFullBefore = getValidSeenSet().size >= state.questions.length;
+        markSeen(q.id);
+        const isFullNow = state.questions.length > 0 && getValidSeenSet().size >= state.questions.length;
+        if (!wasFullBefore && isFullNow) {
+          state.pendingCelebration = true;
+        }
+
+        // Wrong book management
+        if (!isCorrect) {
+          addWrong(q.id);
+        } else if (qz.isWrongMode && state.progress.settings.autoRemoveOnCorrect && isWrong(q.id)) {
+          removeWrong(q.id);
+          qz.autoRemovedCurrentWrong = true;
+        }
+
+        updateHeaderStats();
+
+        // Update Verdict Banner
+        const banner = $('resultBanner');
+        if (isCorrect) {
+          banner.className = 'rounded-2xl p-3 sm:p-4 border bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-100 flex flex-wrap items-center justify-between gap-2';
+          $('resultIcon').textContent = '✅';
+          $('resultTitle').textContent = '答對了！';
+          $('resultSub').textContent = qz.autoRemovedCurrentWrong
+            ? '已自動從錯題本移出（可點右側保留）'
+            : `正確答案為：${q.answer ? '⭕ 正確 (True)' : '❌ 錯誤 (False)'}`;
+          $('btnUndoRemoveWrong').classList.toggle('hidden', !qz.autoRemovedCurrentWrong);
+        } else {
+          banner.className = 'rounded-2xl p-3 sm:p-4 border bg-rose-50 dark:bg-rose-950/50 border-rose-300 dark:border-rose-700 text-rose-900 dark:text-rose-100 flex flex-wrap items-center justify-between gap-2';
+          $('resultIcon').textContent = '❌';
+          $('resultTitle').textContent = `答錯了，正確答案為：${q.answer ? '⭕ 正確' : '❌ 錯誤'}`;
+          $('resultSub').textContent = '已自動加入錯題本，結算後可立即重練。';
+          $('btnUndoRemoveWrong').classList.add('hidden');
+        }
+
+        // Reveal answer pages
+        $('answerPagesBadge').textContent = q.aPages.length > 1
+          ? `p.${q.aPages[0]}–${q.aPages[q.aPages.length - 1]}`
+          : `p.${q.aPages[0]}`;
+        $('gradingPanel').classList.remove('hidden');
+        await renderPagesIntoContainer($('answerRenderArea'), q.aPages);
+
+        // Transform Sticky Thumb Bar in-place to Next / Finish
+        $('answerButtonsWrap').classList.add('hidden');
+        const isLast = qz.currentIndex >= qz.questions.length - 1;
+        $('btnNextText').textContent = isLast ? '查看結算 ➔' : '下一題 ➔';
+        $('btnNextQuestion').classList.remove('hidden');
+
+        // Smooth scroll grading panel into view
+        setTimeout(() => {
+          $('gradingPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }, 60);
+      }
+
+      function handleNextQuestion() {
+        const qz = state.quiz;
+        if (!qz || !qz.answeredCurrent) return;
+
+        // If user just finished the very last unseen question in the entire book, trigger celebration!
+        if (state.pendingCelebration) {
+          state.pendingCelebration = false;
+          triggerFullBookCelebration(() => advanceAfterNext());
+          return;
+        }
+        advanceAfterNext();
+      }
+
+      function advanceAfterNext() {
+        const qz = state.quiz;
+        if (!qz) return;
+        if (qz.currentIndex < qz.questions.length - 1) {
+          qz.currentIndex += 1;
+          renderCurrentQuestion();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          showRoundSummary();
+        }
+      }
+
+      // =========================================================================
+      // 10. FULL-BOOK 100% CYCLE COMPLETION CELEBRATION + CONFETTI
+      // =========================================================================
+      function triggerFullBookCelebration(onDismiss) {
+        // Increment completedCycles and clear seenIds while STRICTLY preserving wrongIds & starredIds
+        state.progress.completedCycles += 1;
+        state.progress.seenIds = [];
+        saveProgress();
+        updateHeaderStats();
+
+        const valid = getValidIdSet();
+        const wrongCount = state.progress.wrongIds.filter(id => valid.has(id)).length;
+        const starCount = state.progress.starredIds.filter(id => valid.has(id)).length;
+
+        $('celebrateTitle').textContent = `🎉 恭喜完成第 ${state.progress.completedCycles} 輪全書刷題！`;
+        $('celebratePreserveText').textContent = `你的「錯題本 (${wrongCount} 題)」與「星號收藏 (${starCount} 題)」已完整保留，完全不會清除`;
+
+        $('modalCelebration').classList.remove('hidden');
+        startConfetti();
+
+        $('btnConfirmCelebration').onclick = () => {
+          stopConfetti();
+          $('modalCelebration').classList.add('hidden');
+          if (onDismiss) onDismiss();
+        };
+      }
+
+      function startConfetti() {
+        const canvas = $('confettiCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const colors = ['#6366F1', '#10B981', '#F59E0B', '#EC4899', '#3B82F6', '#F43F5E'];
+        const particles = Array.from({ length: 110 }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height - canvas.height,
+          w: 7 + Math.random() * 6,
+          h: 4 + Math.random() * 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vx: (Math.random() - 0.5) * 3,
+          vy: 2.5 + Math.random() * 3.5,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.16
+        }));
+
+        const loop = () => {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          for (const p of particles) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vrot;
+            if (p.y > canvas.height + 20) {
+              p.y = -20;
+              p.x = Math.random() * canvas.width;
+            }
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          }
+          state.confettiRaf = requestAnimationFrame(loop);
+        };
+        stopConfetti();
+        loop();
+      }
+
+      function stopConfetti() {
+        if (state.confettiRaf) {
+          cancelAnimationFrame(state.confettiRaf);
+          state.confettiRaf = null;
+        }
+      }
+
+      // =========================================================================
+      // 11. ROUND RESULT VIEW (CLEAN METADATA + INSTANT MISTAKE RE-DRILL)
+      // =========================================================================
+      function showRoundSummary() {
+        const qz = state.quiz;
+        if (!qz) return;
+
+        const total = qz.records.length;
+        const correct = qz.records.filter(r => r.isCorrect).length;
+        const wrongRecords = qz.records.filter(r => !r.isCorrect);
+        const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+        $('summaryPercent').textContent = `${pct}%`;
+        $('summaryHeadline').textContent = pct === 100 ? '🎉 完美全對！太強了！' : pct >= 80 ? '👏 表現很棒！繼續保持！' : '💪 穩紮穩打，錯題就是進步的關鍵！';
+        $('summaryStatsLine').textContent = `本輪共 ${total} 題 · 答對 ${correct} 題 · 答錯 ${wrongRecords.length} 題`;
+
+        // Instant mistake re-drill button
+        const retryBtn = $('btnRetryRoundWrong');
+        if (wrongRecords.length > 0) {
+          retryBtn.classList.remove('hidden');
+          $('btnRetryRoundWrongText').textContent = `立即重練本輪錯題 (${wrongRecords.length} 題)`;
+          retryBtn.onclick = () => startQuiz(wrongRecords.map(r => r.q), '本輪錯題重練');
+        } else {
+          retryBtn.classList.add('hidden');
+        }
+
+        $('btnSummaryTabWrong').textContent = `本輪錯題 (${wrongRecords.length})`;
+        $('btnSummaryTabAll').textContent = `全部 (${total})`;
+
+        state.summaryTab = wrongRecords.length > 0 ? 'wrong' : 'all';
+        renderSummaryList();
+        switchView('viewSummary');
+      }
+
+      function renderSummaryList() {
+        const qz = state.quiz;
+        if (!qz) return;
+
+        const isWrongTab = state.summaryTab === 'wrong';
+        $('btnSummaryTabWrong').className = isWrongTab
+          ? 'px-2.5 py-1.5 rounded-lg font-semibold bg-rose-600 text-white transition'
+          : 'px-2.5 py-1.5 rounded-lg font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition';
+        $('btnSummaryTabAll').className = !isWrongTab
+          ? 'px-2.5 py-1.5 rounded-lg font-semibold bg-indigo-600 text-white transition'
+          : 'px-2.5 py-1.5 rounded-lg font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition';
+
+        const list = isWrongTab ? qz.records.filter(r => !r.isCorrect) : qz.records;
+        const container = $('summaryReviewList');
+        container.innerHTML = '';
+
+        if (list.length === 0) {
+          container.innerHTML = '<div class="py-8 text-center text-xs text-slate-400">本輪沒有答錯任何題目 🎉</div>';
+          return;
+        }
+
+        for (const rec of list) {
+          container.appendChild(createCleanQuestionRow(rec.q, {
+            showUserResult: true,
+            isCorrect: rec.isCorrect
+          }));
+        }
+      }
+
+      // =========================================================================
+      // 12. BROWSE TAB & SHARED CLEAN METADATA ROW BUILDER (ZERO GARBLED TEXT)
+      // =========================================================================
+      function populateBrowseChapterFilter() {
+        const sel = $('browseFilterChapter');
+        sel.innerHTML = '<option value="all">全部章節</option>';
+        for (const ch of CHAPTERS) {
+          const opt = document.createElement('option');
+          opt.value = String(ch.id);
+          opt.textContent = ch.title;
+          sel.appendChild(opt);
+        }
+      }
+
+      function renderBrowseList() {
+        const query = ($('browseSearch').value || '').trim().toLowerCase();
+        const status = $('browseFilterStatus').value;
+        const chVal = $('browseFilterChapter').value;
+
+        const seenSet = getValidSeenSet();
+        const wrongSet = new Set(state.progress.wrongIds);
+        const starSet = new Set(state.progress.starredIds);
+
+        const filtered = state.questions.filter(q => {
+          if (chVal !== 'all' && String(q.chapterId) !== chVal) return false;
+          if (status === 'unseen' && seenSet.has(q.id)) return false;
+          if (status === 'seen' && !seenSet.has(q.id)) return false;
+          if (status === 'wrong' && !wrongSet.has(q.id)) return false;
+          if (status === 'starred' && !starSet.has(q.id)) return false;
+          if (query) {
+            const matchNo = q.displayNo.toLowerCase().includes(query) || `題號 ${q.displayNo}`.toLowerCase().includes(query);
+            const matchCh = getChapterTitle(q.chapterId).toLowerCase().includes(query);
+            if (!matchNo && !matchCh) return false;
+          }
+          return true;
+        });
+
+        $('browseResultCount').textContent = filtered.length;
+        const container = $('browseList');
+        container.innerHTML = '';
+
+        if (filtered.length === 0) {
+          container.innerHTML = '<div class="py-10 text-center text-xs text-slate-400">找不到符合條件的題目</div>';
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        for (const q of filtered) {
+          frag.appendChild(createCleanQuestionRow(q, { showUserResult: false }));
+        }
+        container.appendChild(frag);
+      }
+
+      function createCleanQuestionRow(q, opts = {}) {
+        const seenSet = getValidSeenSet();
+        const wrapper = document.createElement('div');
+        wrapper.className = 'rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-800/40 overflow-hidden';
+
+        const header = document.createElement('div');
+        header.className = 'px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-slate-100/70 dark:hover:bg-slate-800 transition';
+
+        const left = document.createElement('div');
+        left.className = 'flex flex-wrap items-center gap-1.5 min-w-0';
+
+        // Result icon (in Summary list)
+        if (opts.showUserResult) {
+          const icon = document.createElement('span');
+          icon.className = 'text-sm shrink-0';
+          icon.textContent = opts.isCorrect ? '✅' : '❌';
+          left.appendChild(icon);
+        }
+
+        // Pure ASCII Question Number
+        const numBadge = document.createElement('span');
+        numBadge.className = 'px-2 py-0.5 rounded-md bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs shrink-0';
+        numBadge.textContent = `題號 ${q.displayNo}`;
+        left.appendChild(numBadge);
+
+        // Clean Chapter Pill
+        const chBadge = document.createElement('span');
+        chBadge.className = 'px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 text-[11px] font-medium truncate max-w-[160px]';
+        chBadge.textContent = getChapterTitle(q.chapterId);
+        left.appendChild(chBadge);
+
+        // Page Badge
+        const pageBadge = document.createElement('span');
+        pageBadge.className = 'px-1.5 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-mono shrink-0';
+        pageBadge.textContent = `p.${q.qPages[0]}`;
+        left.appendChild(pageBadge);
+
+        // Answer Badge
+        const ansBadge = document.createElement('span');
+        ansBadge.className = q.answer
+          ? 'px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold shrink-0'
+          : 'px-1.5 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 text-[11px] font-semibold shrink-0';
+        ansBadge.textContent = q.answer ? '⭕ 正確' : '❌ 錯誤';
+        left.appendChild(ansBadge);
+
+        // Status Badges
+        if (isWrong(q.id)) {
+          const wBadge = document.createElement('span');
+          wBadge.className = 'px-1.5 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-[10px] font-semibold shrink-0';
+          wBadge.textContent = '❌ 錯題';
+          left.appendChild(wBadge);
+        }
+        if (seenSet.has(q.id)) {
+          const sBadge = document.createElement('span');
+          sBadge.className = 'px-1.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 text-[10px] font-semibold shrink-0';
+          sBadge.textContent = '✓ 已刷';
+          left.appendChild(sBadge);
+        }
+
+        const right = document.createElement('div');
+        right.className = 'flex items-center gap-1 shrink-0';
+
+        // Quick Star Toggle
+        const starBtn = document.createElement('button');
+        starBtn.className = 'w-8 h-8 rounded-lg flex items-center justify-center text-lg hover:bg-amber-50 dark:hover:bg-amber-950/40 transition';
+        starBtn.textContent = isStarred(q.id) ? '⭐' : '☆';
+        starBtn.onclick = (e) => {
+          e.stopPropagation();
+          const now = toggleStar(q.id);
+          starBtn.textContent = now ? '⭐' : '☆';
+          starBtn.classList.add('animate-star-pop');
+          setTimeout(() => starBtn.classList.remove('animate-star-pop'), 300);
+        };
+        right.appendChild(starBtn);
+
+        const chevron = document.createElement('span');
+        chevron.className = 'text-xs text-slate-400 w-5 text-center';
+        chevron.textContent = '▼';
+        right.appendChild(chevron);
+
+        header.appendChild(left);
+        header.appendChild(right);
+
+        // Expandable PDF Image Preview Body
+        const body = document.createElement('div');
+        body.className = 'hidden p-2 sm:p-3 border-t border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-[#1E293B] space-y-3';
+        let loaded = false;
+
+        header.onclick = async () => {
+          const willShow = body.classList.contains('hidden');
+          body.classList.toggle('hidden', !willShow);
+          chevron.textContent = willShow ? '▲' : '▼';
+
+          if (willShow && !loaded) {
+            loaded = true;
+            body.innerHTML = '';
+
+            // Quick actions inside expanded view
+            const actionRow = document.createElement('div');
+            actionRow.className = 'flex items-center justify-end gap-2';
+            const wrongToggle = document.createElement('button');
+            const syncWrongBtn = () => {
+              const inWrong = isWrong(q.id);
+              wrongToggle.textContent = inWrong ? '移出錯題本' : '加入錯題本';
+              wrongToggle.className = inWrong
+                ? 'px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold'
+                : 'px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 text-xs font-semibold';
+            };
+            syncWrongBtn();
+            wrongToggle.onclick = () => {
+              if (isWrong(q.id)) removeWrong(q.id);
+              else addWrong(q.id);
+              syncWrongBtn();
+              updateHeaderStats();
+            };
+            actionRow.appendChild(wrongToggle);
+            body.appendChild(actionRow);
+
+            // Shared Stem if any
+            if (q.stemPages && q.stemPages.length > 0) {
+              const stemLabel = document.createElement('div');
+              stemLabel.className = 'text-xs font-bold text-indigo-700 dark:text-indigo-300';
+              stemLabel.textContent = `📌 題組 ${q.mainNum} 共用題幹`;
+              const stemBox = document.createElement('div');
+              stemBox.className = 'space-y-2';
+              body.appendChild(stemLabel);
+              body.appendChild(stemBox);
+              renderPagesIntoContainer(stemBox, q.stemPages);
+            }
+
+            // Question Pages
+            const qBox = document.createElement('div');
+            qBox.className = 'space-y-2';
+            body.appendChild(qBox);
+            renderPagesIntoContainer(qBox, q.qPages);
+
+            // Answer Pages
+            const aLabel = document.createElement('div');
+            aLabel.className = 'text-xs font-bold text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800';
+            aLabel.textContent = '📖 參考解答';
+            const aBox = document.createElement('div');
+            aBox.className = 'space-y-2';
+            body.appendChild(aLabel);
+            body.appendChild(aBox);
+            renderPagesIntoContainer(aBox, q.aPages);
+          }
+        };
+
+        wrapper.appendChild(header);
+        wrapper.appendChild(body);
+        return wrapper;
+      }
+
+      // =========================================================================
+      // 13. PDF IMPORT, CACHE RESTORE & STANDALONE HTML EXPORT
+      // =========================================================================
+      async function handlePdfBytesImport(arrayBuffer, fileName) {
+        const bytes = new Uint8Array(arrayBuffer);
+        switchView('viewUpload');
+        $('parseProgressWrap').classList.remove('hidden');
+        $('parseStatusText').textContent = '正在載入 PDF 引擎...';
+        $('parsePercentText').textContent = '0%';
+        $('parseProgressBar').style.width = '0%';
+
+        try {
+          const pdfDoc = await loadPdfDocument(bytes);
+          const parsed = await parseEntirePdf(pdfDoc, (cur, total) => {
+            const pct = Math.round((cur / total) * 100);
+            $('parseStatusText').textContent = `掃描進度 ${cur} / ${total} 頁`;
+            $('parsePercentText').textContent = `${pct}%`;
+            $('parseProgressBar').style.width = `${pct}%`;
+          });
+
+          state.pdfDoc = pdfDoc;
+          state.pdfBytes = bytes;
+          state.fileName = fileName;
+          state.totalPages = parsed.totalPages;
+          state.questions = parsed.questions;
+          state.footerTopMap = parsed.footerTopMap;
+          state.pageCache.clear();
+
+          // Persist to IndexedDB
+          await idbSet('files', 'pdfBytes', bytes);
+          await idbSet('meta', 'parsedBank', {
+            fileName,
+            totalPages: parsed.totalPages,
+            questions: parsed.questions,
+            footerTopMap: parsed.footerTopMap
+          });
+
+          enterDashboard();
+          showToast(`成功匯入 ${parsed.questions.length} 題！`);
+        } catch (err) {
+          console.error('PDF import error:', err);
+          $('parseStatusText').textContent = `解析失敗：${err.message}`;
+          showToast('PDF 解析失敗，請確認檔案是否完整', 3500);
+        }
+      }
+
+      function base64ToUint8Array(base64) {
+        const binary = atob(base64);
+        const len = binary.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        return bytes;
+      }
+
+      function uint8ArrayToBase64(bytes) {
+        let binary = '';
+        const chunkSize = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+        }
+        return btoa(binary);
+      }
+
+      async function exportStandaloneHtml() {
+        const prog = $('exportStandaloneProgress');
+        prog.classList.remove('hidden');
+        prog.textContent = '正在讀取本機 PDF 並進行封裝...';
+
+        try {
+          let bytes = state.pdfBytes;
+          if (!bytes) {
+            const stored = await idbGet('files', 'pdfBytes');
+            if (stored) bytes = new Uint8Array(stored);
+          }
+          if (!bytes) {
+            prog.textContent = '尚未匯入 PDF，無法產生獨立版。';
+            return;
+          }
+
+          await new Promise(r => setTimeout(r, 30));
+          const b64 = uint8ArrayToBase64(bytes);
+
+          const docClone = document.documentElement.cloneNode(true);
+          const embeddedScript = docClone.querySelector('#embedded-pdf-script');
+          if (embeddedScript) {
+            embeddedScript.textContent = `window.__EMBEDDED_PDF_BASE64__ = "${b64}";`;
+          }
+          // Reset dynamic modal visibility in exported clone
+          docClone.querySelector('#modalSettings')?.classList.add('hidden');
+          docClone.querySelector('#modalCelebration')?.classList.add('hidden');
+          docClone.querySelector('#modalConfirm')?.classList.add('hidden');
+
+          const htmlContent = '<!DOCTYPE html>\n' + docClone.outerHTML;
+          const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = '統計學是非題刷題神器_v5_免匯入版.html';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+          prog.textContent = '✅ 已下載免匯入完整版 (.html)！';
+          showToast('免匯入完整版已開始下載！');
+        } catch (err) {
+          console.error('Export standalone error:', err);
+          prog.textContent = `匯出失敗：${err.message}`;
+        }
+      }
+
+      function enterDashboard() {
+        updateHeaderStats();
+        renderCountPills();
+        populateBrowseChapterFilter();
+        $('chkUnseenFirst').checked = state.progress.settings.unseenFirst;
+        $('chkAutoRemove').checked = state.progress.settings.autoRemoveOnCorrect;
+        $('settingsPdfInfo').textContent = `已載入：${state.fileName || '內建題庫'}（共 ${state.totalPages} 頁 · ${state.questions.length} 題）`;
+        setActiveTab(state.activeTab);
+        switchView('viewHome');
+      }
+
+      // =========================================================================
+      // 14. EVENT BINDINGS & KEYBOARD SHORTCUTS
+      // =========================================================================
+      function bindEvents() {
+        // Header actions
+        $('btnLogoHome').onclick = () => {
+          if (state.questions.length > 0) {
+            state.quiz = null;
+            updateHeaderStats();
+            setActiveTab(state.activeTab);
+            switchView('viewHome');
+          }
+        };
+
+        $('btnDarkMode').onclick = () => {
+          state.progress.settings.darkMode = !state.progress.settings.darkMode;
+          saveProgress();
+          applyTheme();
+        };
+
+        $('btnOpenSettings').onclick = () => {
+          $('exportStandaloneProgress').classList.add('hidden');
+          $('modalSettings').classList.remove('hidden');
+        };
+        $('btnCloseSettings').onclick = () => $('modalSettings').classList.add('hidden');
+        $('modalSettings').onclick = (e) => {
+          if (e.target === $('modalSettings')) $('modalSettings').classList.add('hidden');
+        };
+
+        // File inputs & drag-and-drop
+        const onFilePicked = async (file) => {
+          if (!file) return;
+          $('modalSettings').classList.add('hidden');
+          const buf = await file.arrayBuffer();
+          await handlePdfBytesImport(buf, file.name);
+        };
+
+        $('pdfFileInput').onchange = (e) => {
+          onFilePicked(e.target.files[0]);
+          e.target.value = '';
+        };
+        $('pdfReimportInput').onchange = (e) => {
+          onFilePicked(e.target.files[0]);
+          e.target.value = '';
+        };
+
+        const dz = $('dropZone');
+        dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('border-indigo-500'); };
+        dz.ondragleave = () => dz.classList.remove('border-indigo-500');
+        dz.ondrop = (e) => {
+          e.preventDefault();
+          dz.classList.remove('border-indigo-500');
+          if (e.dataTransfer.files[0]) onFilePicked(e.dataTransfer.files[0]);
+        };
+
+        // Home tabs
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.onclick = () => setActiveTab(btn.dataset.tab);
+        });
+
+        $('btnSelectAllCh').onclick = () => {
+          state.selectedChapters = new Set(CHAPTERS.map(c => c.id));
+          renderChapterChips();
+          updatePoolInfo();
+        };
+        $('btnClearAllCh').onclick = () => {
+          state.selectedChapters.clear();
+          renderChapterChips();
+          updatePoolInfo();
+        };
+
+        $('chkUnseenFirst').onchange = (e) => {
+          state.progress.settings.unseenFirst = e.target.checked;
+          saveProgress();
+        };
+        $('chkAutoRemove').onchange = (e) => {
+          state.progress.settings.autoRemoveOnCorrect = e.target.checked;
+          saveProgress();
+        };
+
+        $('btnStartQuiz').onclick = () => startQuiz();
+
+        // Browse filters
+        $('browseSearch').oninput = () => renderBrowseList();
+        $('browseFilterStatus').onchange = () => renderBrowseList();
+        $('browseFilterChapter').onchange = () => renderBrowseList();
+
+        // Quiz controls
+        $('btnQuitQuiz').onclick = () => {
+          state.quiz = null;
+          updateHeaderStats();
+          setActiveTab(state.activeTab);
+          switchView('viewHome');
+        };
+
+        $('btnStarQuestion').onclick = () => {
+          if (!state.quiz) return;
+          const q = state.quiz.questions[state.quiz.currentIndex];
+          const now = toggleStar(q.id);
+          updateQuizStarButton(q.id);
+          $('btnStarQuestion').classList.add('animate-star-pop');
+          setTimeout(() => $('btnStarQuestion').classList.remove('animate-star-pop'), 300);
+          showToast(now ? '⭐ 已加入星號收藏' : '已取消星號收藏', 1400);
+        };
+
+        $('btnToggleContextStem').onclick = () => {
+          const body = $('contextStemBody');
+          const willShow = body.classList.contains('hidden');
+          body.classList.toggle('hidden', !willShow);
+          $('contextStemChevron').textContent = willShow ? '▲' : '▼';
+        };
+
+        $('btnAnswerTrue').onclick = () => handleUserAnswer(true);
+        $('btnAnswerFalse').onclick = () => handleUserAnswer(false);
+        $('btnNextQuestion').onclick = () => handleNextQuestion();
+
+        $('btnUndoRemoveWrong').onclick = () => {
+          if (!state.quiz) return;
+          const q = state.quiz.questions[state.quiz.currentIndex];
+          addWrong(q.id);
+          updateHeaderStats();
+          $('btnUndoRemoveWrong').classList.add('hidden');
+          $('resultSub').textContent = '已為你保留在錯題本中';
+          showToast('已保留在錯題本');
+        };
+
+        // Summary controls
+        $('btnPlayAgain').onclick = () => startQuiz();
+        $('btnSummaryHome').onclick = () => {
+          state.quiz = null;
+          updateHeaderStats();
+          setActiveTab(state.activeTab);
+          switchView('viewHome');
+        };
+        $('btnSummaryTabWrong').onclick = () => { state.summaryTab = 'wrong'; renderSummaryList(); };
+        $('btnSummaryTabAll').onclick = () => { state.summaryTab = 'all'; renderSummaryList(); };
+
+        // Settings actions
+        $('btnExportStandalone').onclick = () => exportStandaloneHtml();
+
+        $('btnExportBackup').onclick = () => {
+          const blob = new Blob([JSON.stringify(state.progress, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `統計學是非題進度備份_${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 3000);
+          showToast('已匯出進度備份 (JSON)');
+        };
+
+        $('importBackupInput').onchange = async (e) => {
+          const file = e.target.files[0];
+          e.target.value = '';
+          if (!file) return;
+          try {
+            const parsed = JSON.parse(await file.text());
+            state.progress = {
+              ...defaultProgress(),
+              ...parsed,
+              settings: { ...defaultProgress().settings, ...(parsed.settings || {}) }
+            };
+            saveProgress();
+            applyTheme();
+            updateHeaderStats();
+            updatePoolInfo();
+            showToast('進度備份已成功還原！');
+          } catch {
+            showToast('備份檔案格式錯誤', 3000);
+          }
+        };
+
+        $('btnResetSeenOnly').onclick = async () => {
+          const ok = await showConfirm('重置已刷進度', '確定要清空「已刷過」紀錄以重新開始一輪嗎？（你的錯題本與星號收藏將會完整保留）');
+          if (!ok) return;
+          state.progress.seenIds = [];
+          saveProgress();
+          updateHeaderStats();
+          updatePoolInfo();
+          $('modalSettings').classList.add('hidden');
+          showToast('已重置本輪已刷進度（錯題與星號已保留）');
+        };
+
+        $('btnResetWrong').onclick = async () => {
+          const ok = await showConfirm('清空錯題本', '確定要清空所有錯題紀錄嗎？此操作無法復原。');
+          if (!ok) return;
+          state.progress.wrongIds = [];
+          saveProgress();
+          updateHeaderStats();
+          updatePoolInfo();
+          $('modalSettings').classList.add('hidden');
+          showToast('已清空錯題本');
+        };
+
+        $('btnResetAllStats').onclick = async () => {
+          const ok = await showConfirm('重置全部紀錄', '確定要清空已刷進度、完成輪數、錯題本與星號收藏嗎？此操作無法復原。');
+          if (!ok) return;
+          const dark = state.progress.settings.darkMode;
+          state.progress = defaultProgress();
+          state.progress.settings.darkMode = dark;
+          saveProgress();
+          updateHeaderStats();
+          updatePoolInfo();
+          $('modalSettings').classList.add('hidden');
+          showToast('已重置所有學習紀錄');
+        };
+
+        // Desktop keyboard shortcuts
+        window.addEventListener('keydown', (e) => {
+          if ($('viewQuiz').classList.contains('hidden')) return;
+          if (!$('modalCelebration').classList.contains('hidden')) return;
+          if (!$('modalSettings').classList.contains('hidden')) return;
+          if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+          const key = e.key.toLowerCase();
+          if (!state.quiz.answeredCurrent) {
+            if (key === 'o' || key === 't' || e.key === 'ArrowLeft') {
+              e.preventDefault();
+              handleUserAnswer(true);
+            } else if (key === 'x' || key === 'f' || e.key === 'ArrowRight') {
+              e.preventDefault();
+              handleUserAnswer(false);
+            }
+          } else {
+            if (e.key === ' ' || e.key === 'Enter') {
+              e.preventDefault();
+              handleNextQuestion();
+            }
+          }
+          if (key === 's') {
+            e.preventDefault();
+            $('btnStarQuestion').click();
+          }
+        });
+      }
+
+      // =========================================================================
+      // 15. INITIALIZATION
+      // =========================================================================
+      async function init() {
+        applyTheme();
+        bindEvents();
+
+        // 1. Check embedded standalone PDF payload first
+        if (window.__EMBEDDED_PDF_BASE64__) {
+          try {
+            const bytes = base64ToUint8Array(window.__EMBEDDED_PDF_BASE64__);
+            const cachedMeta = await idbGet('meta', 'parsedBank');
+            if (cachedMeta && Array.isArray(cachedMeta.questions) && cachedMeta.questions.length > 0) {
+              state.pdfBytes = bytes;
+              state.pdfDoc = await loadPdfDocument(bytes);
+              state.fileName = cachedMeta.fileName || '內建免匯入題庫';
+              state.totalPages = cachedMeta.totalPages;
+              state.questions = cachedMeta.questions;
+              state.footerTopMap = cachedMeta.footerTopMap || {};
+              enterDashboard();
+              return;
+            }
+            await handlePdfBytesImport(bytes.buffer, '內建免匯入題庫.pdf');
+            return;
+          } catch (err) {
+            console.error('Embedded PDF load error:', err);
+          }
+        }
+
+        // 2. Restore from IndexedDB cache
+        try {
+          const [storedBytes, storedMeta] = await Promise.all([
+            idbGet('files', 'pdfBytes'),
+            idbGet('meta', 'parsedBank')
+          ]);
+          if (storedBytes && storedMeta && Array.isArray(storedMeta.questions) && storedMeta.questions.length > 0) {
+            const bytes = new Uint8Array(storedBytes);
+            state.pdfBytes = bytes;
+            state.pdfDoc = await loadPdfDocument(bytes);
+            state.fileName = storedMeta.fileName;
+            state.totalPages = storedMeta.totalPages;
+            state.questions = storedMeta.questions;
+            state.footerTopMap = storedMeta.footerTopMap || {};
+            enterDashboard();
+            return;
+          }
+        } catch (err) {
+          console.warn('IndexedDB restore skipped:', err);
+        }
+
+        // 3. Otherwise show upload view
+        switchView('viewUpload');
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
