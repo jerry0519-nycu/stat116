@@ -19,12 +19,13 @@
   </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
-    html, body {
-      overflow-x: hidden;
+    html {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      overflow-x: clip;
       width: 100%;
       min-height: 100dvh;
-      -webkit-tap-highlight-color: transparent;
-      overscroll-behavior-y: none;
     }
     button, label {
       touch-action: manipulation;
@@ -54,7 +55,7 @@
       -webkit-transform: translateZ(0);
     }
     .quiz-bottom-spacer {
-      padding-bottom: calc(96px + env(safe-area-inset-bottom));
+      padding-bottom: calc(108px + env(safe-area-inset-bottom));
     }
     @keyframes starPop {
       0% { transform: scale(1); }
@@ -381,20 +382,29 @@
 
   </main>
 
-  <!-- ==================== STICKY BOTTOM THUMB-ZONE ACTION BAR (Direct child of body so position:fixed never breaks) ==================== -->
+  <!-- ==================== STICKY BOTTOM THUMB-ZONE ACTION BAR ==================== -->
   <div id="quizThumbBar" class="hidden sticky-thumb-bar bg-white/95 dark:bg-[#1E293B]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-slate-700/90 shadow-[0_-4px_20px_rgba(15,23,42,0.08)]">
     <div class="max-w-3xl mx-auto px-2.5 sm:px-5">
-      <div id="answerButtonsWrap" class="grid grid-cols-2 gap-2.5">
-        <button id="btnAnswerTrue" type="button" class="h-[54px] rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-base sm:text-lg shadow-sm transition flex items-center justify-center gap-1.5">
-          <span class="text-xl">⭕</span><span>正確 (True)</span>
-        </button>
-        <button id="btnAnswerFalse" type="button" class="h-[54px] rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-bold text-base sm:text-lg shadow-sm transition flex items-center justify-center gap-1.5">
-          <span class="text-xl">❌</span><span>錯誤 (False)</span>
-        </button>
+      <div id="answerButtonsWrap">
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btnAnswerTrue" type="button" class="h-[54px] rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-base sm:text-lg shadow-sm transition flex items-center justify-center gap-1.5">
+            <span class="text-xl">⭕</span><span>正確 (True)</span>
+          </button>
+          <button id="btnAnswerFalse" type="button" class="h-[54px] rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-bold text-base sm:text-lg shadow-sm transition flex items-center justify-center gap-1.5">
+            <span class="text-xl">❌</span><span>錯誤 (False)</span>
+          </button>
+        </div>
       </div>
-      <button id="btnNextQuestion" type="button" class="hidden w-full h-[54px] rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-base sm:text-lg shadow-md shadow-indigo-500/20 transition flex items-center justify-center gap-2">
-        <span id="btnNextText">下一題 ➔</span>
-      </button>
+      <div id="afterAnswerBarWrap" class="hidden">
+        <div class="flex items-center gap-2.5">
+          <button id="btnStarBottom" type="button" class="w-16 h-[54px] shrink-0 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-amber-950/50 active:scale-[0.97] text-2xl transition flex items-center justify-center focus:outline-none" title="標記星號 (快捷鍵 S)">
+            ☆
+          </button>
+          <button id="btnNextQuestion" type="button" class="flex-1 h-[54px] rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-base sm:text-lg shadow-md shadow-indigo-500/20 transition flex items-center justify-center gap-2">
+            <span id="btnNextText">下一題 ➔</span>
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -688,7 +698,6 @@
         ['viewUpload', 'viewHome', 'viewQuiz', 'viewSummary'].forEach(v => {
           $(v).classList.toggle('hidden', v !== viewId);
         });
-        // Toggle viewport-fixed bottom action bar strictly in sync with quiz view
         $('quizThumbBar').classList.toggle('hidden', viewId !== 'viewQuiz');
         window.scrollTo({ top: 0, behavior: 'auto' });
       }
@@ -767,7 +776,7 @@
         $('tabStarBadge').textContent = `(${starCount})`;
 
         $('headerStatsPills').classList.toggle('hidden', total === 0);
-        if (total > 0) $('headerStatsPills').classList.add('flex');
+        $('headerStatsPills').classList.toggle('flex', total > 0);
 
         $('bookProgressHeadline').textContent = `本輪刷題進度：已刷 ${seenCount} / 總共 ${total} 題（剩 ${remain} 題未刷）`;
         $('cycleBadge').textContent = `🏆 已完成 ${state.progress.completedCycles} 輪`;
@@ -848,7 +857,6 @@
         const vp = page.getViewport({ scale: 1 });
         const textContent = await page.getTextContent();
 
-        // Detect footer vertical Y coordinate (PDF y=0 is bottom)
         let footerTopY = vp.height * 0.095;
         let detectedFooterMaxY = 0;
 
@@ -874,7 +882,6 @@
           footerTopY = Math.min(vp.height * 0.17, detectedFooterMaxY + 8);
         }
 
-        // Filter body items strictly above footerTopY
         const bodyItems = textContent.items
           .filter(item => {
             const str = (item.str || '').trim();
@@ -892,7 +899,6 @@
             return a.x - b.x;
           });
 
-        // Reconstruct lines for accurate header/anchor detection
         const lines = [];
         for (const it of bodyItems) {
           const last = lines[lines.length - 1];
@@ -1121,7 +1127,6 @@
 
         await page.render({ canvasContext: rawCtx, viewport }).promise;
 
-        // Crop bottom footer cleanly (extra safety margin clears any red link border)
         const baseFooterY = state.footerTopMap[pageNum] || (viewport.height / scale) * 0.095;
         const safeFooterY = Math.min((viewport.height / scale) * 0.18, baseFooterY + 6);
         const maxKeepHeight = Math.max(60, Math.floor(rawCanvas.height - safeFooterY * scale));
@@ -1141,7 +1146,6 @@
           return false;
         };
 
-        // Scan top down to trim excessive blank top margin
         let firstContentRow = 0;
         for (let y = 0; y < maxKeepHeight; y++) {
           if (rowHasInk(y)) {
@@ -1150,7 +1154,6 @@
           }
         }
 
-        // Scan bottom up to trim excessive blank bottom margin
         let lastContentRow = Math.min(maxKeepHeight - 1, firstContentRow + 40);
         for (let y = maxKeepHeight - 1; y >= firstContentRow; y--) {
           if (rowHasInk(y)) {
@@ -1323,7 +1326,7 @@
         $('setupDesc').textContent = metaMap[tab].desc;
         $('chapterFilterSection').classList.toggle('hidden', tab !== 'chapter');
         $('optAutoRemoveWrap').classList.toggle('hidden', tab !== 'wrong');
-        if (tab === 'wrong') $('optAutoRemoveWrap').classList.add('flex');
+        $('optAutoRemoveWrap').classList.toggle('flex', tab === 'wrong');
 
         renderChapterChips();
         updatePoolInfo();
@@ -1379,14 +1382,14 @@
         $('quizProgressFraction').textContent = `${qz.currentIndex + 1} / ${qz.questions.length}`;
         $('quizProgressBar').style.width = `${Math.round(((qz.currentIndex + 1) / qz.questions.length) * 100)}%`;
 
-        updateQuizStarButton(q.id);
+        updateQuizStarButtons(q.id);
 
         $('qBadgeChapter').textContent = getChapterTitle(q.chapterId);
         $('qBadgeNum').textContent = `題號 ${q.displayNo}`;
 
         $('gradingPanel').classList.add('hidden');
         $('answerButtonsWrap').classList.remove('hidden');
-        $('btnNextQuestion').classList.add('hidden');
+        $('afterAnswerBarWrap').classList.add('hidden');
         $('btnUndoRemoveWrong').classList.add('hidden');
 
         const stemWrap = $('contextStemWrap');
@@ -1408,12 +1411,38 @@
         q.aPages.forEach(p => renderPageDataUrl(p).catch(() => {}));
       }
 
-      function updateQuizStarButton(qId) {
+      function updateQuizStarButtons(qId) {
         const starred = isStarred(qId);
-        const btn = $('btnStarQuestion');
-        btn.textContent = starred ? '⭐' : '☆';
-        btn.classList.toggle('text-amber-400', starred);
-        btn.classList.toggle('text-slate-400', !starred);
+
+        const topBtn = $('btnStarQuestion');
+        topBtn.textContent = starred ? '⭐' : '☆';
+        topBtn.classList.toggle('text-amber-400', starred);
+        topBtn.classList.toggle('text-slate-400', !starred);
+
+        const bottomBtn = $('btnStarBottom');
+        bottomBtn.textContent = starred ? '⭐' : '☆';
+        bottomBtn.classList.toggle('bg-amber-50', starred);
+        bottomBtn.classList.toggle('dark:bg-amber-950/60', starred);
+        bottomBtn.classList.toggle('border-amber-300', starred);
+        bottomBtn.classList.toggle('dark:border-amber-700', starred);
+        bottomBtn.classList.toggle('text-amber-400', starred);
+        bottomBtn.classList.toggle('bg-slate-100', !starred);
+        bottomBtn.classList.toggle('dark:bg-slate-800', !starred);
+        bottomBtn.classList.toggle('border-slate-200', !starred);
+        bottomBtn.classList.toggle('dark:border-slate-700', !starred);
+        bottomBtn.classList.toggle('text-slate-400', !starred);
+      }
+
+      function toggleCurrentQuestionStar() {
+        if (!state.quiz) return;
+        const q = state.quiz.questions[state.quiz.currentIndex];
+        const now = toggleStar(q.id);
+        updateQuizStarButtons(q.id);
+        [$('btnStarQuestion'), $('btnStarBottom')].forEach(btn => {
+          btn.classList.add('animate-star-pop');
+          setTimeout(() => btn.classList.remove('animate-star-pop'), 300);
+        });
+        showToast(now ? '⭐ 已加入星號收藏' : '已取消星號收藏', 1400);
       }
 
       async function handleUserAnswer(userChoice) {
@@ -1468,7 +1497,7 @@
         $('answerButtonsWrap').classList.add('hidden');
         const isLast = qz.currentIndex >= qz.questions.length - 1;
         $('btnNextText').textContent = isLast ? '查看結算 ➔' : '下一題 ➔';
-        $('btnNextQuestion').classList.remove('hidden');
+        $('afterAnswerBarWrap').classList.remove('hidden');
 
         setTimeout(() => {
           $('gradingPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1992,15 +2021,8 @@
           switchView('viewHome');
         };
 
-        $('btnStarQuestion').onclick = () => {
-          if (!state.quiz) return;
-          const q = state.quiz.questions[state.quiz.currentIndex];
-          const now = toggleStar(q.id);
-          updateQuizStarButton(q.id);
-          $('btnStarQuestion').classList.add('animate-star-pop');
-          setTimeout(() => $('btnStarQuestion').classList.remove('animate-star-pop'), 300);
-          showToast(now ? '⭐ 已加入星號收藏' : '已取消星號收藏', 1400);
-        };
+        $('btnStarQuestion').onclick = () => toggleCurrentQuestionStar();
+        $('btnStarBottom').onclick = () => toggleCurrentQuestionStar();
 
         $('btnToggleContextStem').onclick = () => {
           const body = $('contextStemBody');
@@ -2127,7 +2149,7 @@
           }
           if (key === 's') {
             e.preventDefault();
-            $('btnStarQuestion').click();
+            toggleCurrentQuestionStar();
           }
         });
       }
