@@ -261,6 +261,7 @@
               <option value="seen">已刷過</option>
               <option value="wrong">僅錯題</option>
               <option value="starred">僅星號</option>
+              <option value="deleted">已刪除</option>
             </select>
             <select id="browseFilterChapter" class="px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none">
               <option value="all">全部章節</option>
@@ -301,6 +302,9 @@
             <span id="qBadgeChapter" class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 text-xs font-semibold">1. 敘述統計</span>
             <span id="qBadgeNum" class="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs">題號 1</span>
           </div>
+          <button id="btnDeleteQuestion" type="button" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-semibold transition flex items-center gap-1 shrink-0" title="刪除此不合適題目（不再出現）">
+            <span>🗑️</span><span>刪除此題</span>
+          </button>
         </div>
 
         <!-- Question Body -->
@@ -477,7 +481,7 @@
         <!-- JSON Backup -->
         <div class="space-y-2">
           <div class="font-semibold text-slate-800 dark:text-slate-100">💾 學習進度備份與還原</div>
-          <p class="text-xs text-slate-500 dark:text-slate-400">包含已刷進度、完成輪數、錯題本與星號收藏。</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">包含已刷進度、完成輪數、錯題本、星號收藏與已刪除題目。</p>
           <div class="grid grid-cols-2 gap-2">
             <button id="btnExportBackup" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition">⬇️ 匯出備份 (JSON)</button>
             <label for="importBackupInput" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-center cursor-pointer transition">⬆️ 匯入備份 (JSON)</label>
@@ -490,6 +494,9 @@
           <div class="font-semibold text-rose-600 dark:text-rose-400">🔄 進度重置</div>
           <button id="btnResetSeenOnly" class="w-full py-2.5 px-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-bold hover:bg-amber-100 dark:hover:bg-amber-950/70 transition">
             🔄 重置已刷進度（保留錯題本與星號）
+          </button>
+          <button id="btnRestoreAllDeleted" class="w-full py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition">
+            ↩️ 還原所有已刪除題目 (0 題)
           </button>
           <div class="grid grid-cols-2 gap-2">
             <button id="btnResetWrong" class="py-2 px-3 rounded-xl border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 text-xs font-semibold">清空錯題本</button>
@@ -597,6 +604,7 @@
           completedCycles: 0,
           wrongIds: [],
           starredIds: [],
+          deletedIds: [],
           settings: {
             unseenFirst: true,
             autoRemoveOnCorrect: true,
@@ -616,6 +624,7 @@
             seenIds: Array.isArray(p.seenIds) ? p.seenIds : [],
             wrongIds: Array.isArray(p.wrongIds) ? p.wrongIds : [],
             starredIds: Array.isArray(p.starredIds) ? p.starredIds : [],
+            deletedIds: Array.isArray(p.deletedIds) ? p.deletedIds : [],
             completedCycles: Number.isFinite(p.completedCycles) ? p.completedCycles : 0,
             settings: { ...defaultProgress().settings, ...(p.settings || {}) }
           };
@@ -706,8 +715,35 @@
         return ch ? ch.title : CHAPTERS[CHAPTERS.length - 1].title;
       }
 
+      function isDeleted(qId) {
+        return state.progress.deletedIds.includes(qId);
+      }
+
+      function getActiveQuestions() {
+        const del = new Set(state.progress.deletedIds);
+        return state.questions.filter(q => !del.has(q.id));
+      }
+
+      function deleteQuestion(qId) {
+        if (!state.progress.deletedIds.includes(qId)) {
+          state.progress.deletedIds.push(qId);
+          saveProgress();
+        }
+        updateHeaderStats();
+      }
+
+      function restoreQuestion(qId) {
+        const idx = state.progress.deletedIds.indexOf(qId);
+        if (idx >= 0) {
+          state.progress.deletedIds.splice(idx, 1);
+          saveProgress();
+        }
+        updateHeaderStats();
+      }
+
       function getValidIdSet() {
-        return new Set(state.questions.map(q => q.id));
+        const del = new Set(state.progress.deletedIds);
+        return new Set(state.questions.filter(q => !del.has(q.id)).map(q => q.id));
       }
 
       function getValidSeenSet() {
@@ -760,7 +796,9 @@
       }
 
       function updateHeaderStats() {
-        const total = state.questions.length;
+        const activeQuestions = getActiveQuestions();
+        const total = activeQuestions.length;
+        const deletedCount = state.questions.length - total;
         const valid = getValidIdSet();
         const wrongCount = state.progress.wrongIds.filter(id => valid.has(id)).length;
         const starCount = state.progress.starredIds.filter(id => valid.has(id)).length;
@@ -774,12 +812,22 @@
         $('tabWrongBadge').textContent = `(${wrongCount})`;
         $('tabStarBadge').textContent = `(${starCount})`;
 
-        $('headerStatsPills').classList.toggle('hidden', total === 0);
-        $('headerStatsPills').classList.toggle('flex', total > 0);
+        $('headerStatsPills').classList.toggle('hidden', state.questions.length === 0);
+        $('headerStatsPills').classList.toggle('flex', state.questions.length > 0);
 
         $('bookProgressHeadline').textContent = `本輪刷題進度：已刷 ${seenCount} / 總共 ${total} 題（剩 ${remain} 題未刷）`;
         $('cycleBadge').textContent = `🏆 已完成 ${state.progress.completedCycles} 輪`;
         $('bookProgressBar').style.width = `${pct}%`;
+
+        const restoreBtn = $('btnRestoreAllDeleted');
+        if (restoreBtn) {
+          restoreBtn.textContent = `↩️ 還原所有已刪除題目 (${deletedCount} 題)`;
+        }
+        if (state.questions.length > 0) {
+          $('settingsPdfInfo').textContent = deletedCount > 0
+            ? `已載入：${state.fileName || '內建題庫'}（共 ${state.totalPages} 頁 · ${total} 題，已刪除 ${deletedCount} 題）`
+            : `已載入：${state.fileName || '內建題庫'}（共 ${state.totalPages} 頁 · ${total} 題）`;
+        }
       }
 
       function shuffleArray(arr) {
@@ -1228,7 +1276,7 @@
         const wrap = $('chapterChipsWrap');
         wrap.innerHTML = '';
         const countsByCh = {};
-        for (const q of state.questions) {
+        for (const q of getActiveQuestions()) {
           countsByCh[q.chapterId] = (countsByCh[q.chapterId] || 0) + 1;
         }
 
@@ -1254,19 +1302,20 @@
       }
 
       function getFilteredPool() {
+        const active = getActiveQuestions();
         if (state.activeTab === 'random') {
-          return [...state.questions];
+          return [...active];
         }
         if (state.activeTab === 'chapter') {
-          return state.questions.filter(q => state.selectedChapters.has(q.chapterId));
+          return active.filter(q => state.selectedChapters.has(q.chapterId));
         }
         if (state.activeTab === 'wrong') {
           const wrongSet = new Set(state.progress.wrongIds);
-          return state.questions.filter(q => wrongSet.has(q.id));
+          return active.filter(q => wrongSet.has(q.id));
         }
         if (state.activeTab === 'starred') {
           const starSet = new Set(state.progress.starredIds);
-          return state.questions.filter(q => starSet.has(q.id));
+          return active.filter(q => starSet.has(q.id));
         }
         return [];
       }
@@ -1444,6 +1493,59 @@
         showToast(now ? '⭐ 已加入星號收藏' : '已取消星號收藏', 1400);
       }
 
+      async function handleDeleteCurrentQuestion() {
+        const qz = state.quiz;
+        if (!qz) return;
+        const q = qz.questions[qz.currentIndex];
+        if (!q) return;
+
+        const ok = await showConfirm(
+          '刪除此題',
+          `確定要刪除「題號 ${q.displayNo}」嗎？刪除後將不會再出現在題庫與測驗中（之後可於「題庫瀏覽 → 已刪除」或設定中還原）。`
+        );
+        if (!ok) return;
+
+        const totalBefore = getActiveQuestions().length;
+        const wasFullBefore = totalBefore > 0 && getValidSeenSet().size >= totalBefore;
+
+        deleteQuestion(q.id);
+
+        const totalAfter = getActiveQuestions().length;
+        const isFullNow = totalAfter > 0 && getValidSeenSet().size >= totalAfter;
+        if (!wasFullBefore && isFullNow) {
+          state.pendingCelebration = true;
+        }
+
+        if (qz.answeredCurrent) {
+          qz.records = qz.records.filter(r => r.q.id !== q.id);
+        }
+        qz.questions.splice(qz.currentIndex, 1);
+
+        showToast(`已刪除題號 ${q.displayNo}（不再出題）`);
+
+        if (qz.questions.length === 0 || qz.currentIndex >= qz.questions.length) {
+          const finish = () => {
+            if (qz.records.length > 0) {
+              showRoundSummary();
+            } else {
+              state.quiz = null;
+              updateHeaderStats();
+              setActiveTab(state.activeTab);
+              switchView('viewHome');
+            }
+          };
+          if (state.pendingCelebration) {
+            state.pendingCelebration = false;
+            triggerFullBookCompletion(finish);
+          } else {
+            finish();
+          }
+        } else {
+          renderCurrentQuestion();
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }
+      }
+
       async function handleUserAnswer(userChoice) {
         const qz = state.quiz;
         if (!qz || qz.answeredCurrent) return;
@@ -1454,9 +1556,10 @@
 
         qz.records.push({ q, userAnswer: userChoice, isCorrect });
 
-        const wasFullBefore = getValidSeenSet().size >= state.questions.length;
+        const totalActive = getActiveQuestions().length;
+        const wasFullBefore = getValidSeenSet().size >= totalActive;
         markSeen(q.id);
-        const isFullNow = state.questions.length > 0 && getValidSeenSet().size >= state.questions.length;
+        const isFullNow = totalActive > 0 && getValidSeenSet().size >= totalActive;
         if (!wasFullBefore && isFullNow) {
           state.pendingCelebration = true;
         }
@@ -1571,7 +1674,14 @@
         if (wrongRecords.length > 0) {
           retryBtn.classList.remove('hidden');
           $('btnRetryRoundWrongText').textContent = `立即重練本輪錯題 (${wrongRecords.length} 題)`;
-          retryBtn.onclick = () => startQuiz(wrongRecords.map(r => r.q), '本輪錯題重練');
+          retryBtn.onclick = () => {
+            const activeWrongQs = wrongRecords.map(r => r.q).filter(q => !isDeleted(q.id));
+            if (activeWrongQs.length === 0) {
+              showToast('本輪錯題皆已刪除');
+              return;
+            }
+            startQuiz(activeWrongQs, '本輪錯題重練');
+          };
         } else {
           retryBtn.classList.add('hidden');
         }
@@ -1636,7 +1746,11 @@
         const wrongSet = new Set(state.progress.wrongIds);
         const starSet = new Set(state.progress.starredIds);
 
-        const filtered = state.questions.filter(q => {
+        const baseList = status === 'deleted'
+          ? state.questions.filter(q => isDeleted(q.id))
+          : getActiveQuestions();
+
+        const filtered = baseList.filter(q => {
           if (chVal !== 'all' && String(q.chapterId) !== chVal) return false;
           if (status === 'unseen' && seenSet.has(q.id)) return false;
           if (status === 'seen' && !seenSet.has(q.id)) return false;
@@ -1719,6 +1833,12 @@
           left.appendChild(sBadge);
         }
 
+        const delBadge = document.createElement('span');
+        delBadge.className = 'px-1.5 py-0.5 rounded-md bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-semibold shrink-0';
+        delBadge.textContent = '🗑️ 已刪除';
+        delBadge.classList.toggle('hidden', !isDeleted(q.id));
+        left.appendChild(delBadge);
+
         const right = document.createElement('div');
         right.className = 'flex items-center gap-1 shrink-0';
 
@@ -1773,6 +1893,36 @@
               updateHeaderStats();
             };
             actionRow.appendChild(wrongToggle);
+
+            const deleteToggle = document.createElement('button');
+            const syncDeleteBtn = () => {
+              const deleted = isDeleted(q.id);
+              delBadge.classList.toggle('hidden', !deleted);
+              deleteToggle.textContent = deleted ? '↩️ 還原此題' : '🗑️ 刪除此題';
+              deleteToggle.className = deleted
+                ? 'px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 text-xs font-semibold'
+                : 'px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 text-xs font-semibold';
+            };
+            syncDeleteBtn();
+            deleteToggle.onclick = async () => {
+              if (isDeleted(q.id)) {
+                restoreQuestion(q.id);
+                showToast(`已還原題號 ${q.displayNo}`);
+              } else {
+                const ok = await showConfirm('刪除此題', `確定要刪除「題號 ${q.displayNo}」嗎？刪除後將不會再出現在題庫與測驗中。`);
+                if (!ok) return;
+                deleteQuestion(q.id);
+                showToast(`已刪除題號 ${q.displayNo}`);
+              }
+              syncDeleteBtn();
+              renderChapterChips();
+              updatePoolInfo();
+              if (!$('viewHome').classList.contains('hidden') && state.activeTab === 'browse') {
+                renderBrowseList();
+              }
+            };
+            actionRow.appendChild(deleteToggle);
+
             body.appendChild(actionRow);
 
             if (q.stemPages && q.stemPages.length > 0) {
@@ -1925,7 +2075,6 @@
         populateBrowseChapterFilter();
         $('chkUnseenFirst').checked = state.progress.settings.unseenFirst;
         $('chkAutoRemove').checked = state.progress.settings.autoRemoveOnCorrect;
-        $('settingsPdfInfo').textContent = `已載入：${state.fileName || '內建題庫'}（共 ${state.totalPages} 頁 · ${state.questions.length} 題）`;
         setActiveTab(state.activeTab);
         switchView('viewHome');
       }
@@ -2022,6 +2171,7 @@
 
         $('btnStarQuestion').onclick = () => toggleCurrentQuestionStar();
         $('btnStarBottom').onclick = () => toggleCurrentQuestionStar();
+        $('btnDeleteQuestion').onclick = () => handleDeleteCurrentQuestion();
 
         $('btnToggleContextStem').onclick = () => {
           const body = $('contextStemBody');
@@ -2078,12 +2228,18 @@
             state.progress = {
               ...defaultProgress(),
               ...parsed,
+              seenIds: Array.isArray(parsed.seenIds) ? parsed.seenIds : [],
+              wrongIds: Array.isArray(parsed.wrongIds) ? parsed.wrongIds : [],
+              starredIds: Array.isArray(parsed.starredIds) ? parsed.starredIds : [],
+              deletedIds: Array.isArray(parsed.deletedIds) ? parsed.deletedIds : [],
               settings: { ...defaultProgress().settings, ...(parsed.settings || {}) }
             };
             saveProgress();
             applyTheme();
             updateHeaderStats();
+            renderChapterChips();
             updatePoolInfo();
+            if (state.activeTab === 'browse') renderBrowseList();
             showToast('進度備份已還原');
           } catch {
             showToast('備份檔案格式錯誤', 3000);
@@ -2101,6 +2257,24 @@
           showToast('已重置本輪已刷進度（錯題與星號已保留）');
         };
 
+        $('btnRestoreAllDeleted').onclick = async () => {
+          const validDeleted = state.progress.deletedIds.filter(id => state.questions.some(q => q.id === id));
+          if (validDeleted.length === 0) {
+            showToast('目前沒有已刪除的題目');
+            return;
+          }
+          const ok = await showConfirm('還原所有已刪除題目', `確定要還原全部 ${validDeleted.length} 題已刪除的題目嗎？`);
+          if (!ok) return;
+          state.progress.deletedIds = [];
+          saveProgress();
+          updateHeaderStats();
+          renderChapterChips();
+          updatePoolInfo();
+          if (state.activeTab === 'browse') renderBrowseList();
+          $('modalSettings').classList.add('hidden');
+          showToast(`已還原 ${validDeleted.length} 題`);
+        };
+
         $('btnResetWrong').onclick = async () => {
           const ok = await showConfirm('清空錯題本', '確定要清空所有錯題紀錄嗎？此操作無法復原。');
           if (!ok) return;
@@ -2116,8 +2290,10 @@
           const ok = await showConfirm('重置全部紀錄', '確定要清空已刷進度、完成輪數、錯題本與星號收藏嗎？此操作無法復原。');
           if (!ok) return;
           const dark = state.progress.settings.darkMode;
+          const deleted = [...state.progress.deletedIds];
           state.progress = defaultProgress();
           state.progress.settings.darkMode = dark;
+          state.progress.deletedIds = deleted;
           saveProgress();
           updateHeaderStats();
           updatePoolInfo();
@@ -2129,6 +2305,7 @@
           if ($('viewQuiz').classList.contains('hidden')) return;
           if (!$('modalCelebration').classList.contains('hidden')) return;
           if (!$('modalSettings').classList.contains('hidden')) return;
+          if (!$('modalConfirm').classList.contains('hidden')) return;
           if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
 
           const key = e.key.toLowerCase();
